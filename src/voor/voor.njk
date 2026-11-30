@@ -53,7 +53,12 @@ noindex: true
 .vs-card .button{margin-top:18px}
 .vs-deal{border:3px dashed var(--wg-gold);padding:26px;background:#fffdf6}
 .vs-deal h3{font-size:24px;font-weight:900;margin:0 0 8px}
-@media (max-width:991.98px){.vs-cost,.vs-stats,.vs-steps,.vs-offer,.vs-proof{grid-template-columns:1fr}.vs-proof__img{min-height:240px}}
+.vs-fix{counter-reset:f;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:30px}
+.vs-fix div{counter-increment:f;background:#fff;border:2px solid var(--wg-ink);padding:26px;box-sizing:border-box;min-width:0}
+.vs-fix div:before{content:"Fix " counter(f);display:inline-block;background:var(--wg-gold);color:var(--wg-ink);font-weight:900;font-size:13px;letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;margin-bottom:12px}
+.vs-fix__q{font-style:italic;color:var(--wg-muted);border-left:3px solid var(--wg-line);padding-left:12px;margin:0 0 12px;overflow-wrap:anywhere}
+.vs-fix h3{font-size:20px;font-weight:900;margin:0 0 8px}
+@media (max-width:991.98px){.vs-fix,.vs-cost,.vs-stats,.vs-steps,.vs-offer,.vs-proof{grid-template-columns:1fr}.vs-proof__img{min-height:240px}}
 </style>
 
 <section class="vs-hero" style="--vs-foto:url({{ v.vergelijk.foto }})">
@@ -61,7 +66,7 @@ noindex: true
     <p class="vs-tag">Persoonlijk voorstel voor {{ v.bedrijf }}</p>
     <h1>Jullie volgende {{ v.functie }} kiest voor <em>{{ v.kort }}</em>.</h1>
     <p class="vs-sub">Wij hebben dit eerder gedaan voor een vergelijkbare vacature. Hieronder zie je hoe, wat het opleverde en wat het jullie kost om te wachten.</p>
-    <p class="vs-sticker">Elke maand zonder kost <span>€10.400</span></p>
+    {% if v.scan %}<p class="vs-sticker">Elke week zonder kost <span>€2.080</span></p>{% else %}<p class="vs-sticker">Elke maand zonder kost <span>€10.400</span></p>{% endif %}
   </div>
 </section>
 
@@ -69,14 +74,35 @@ noindex: true
   <div class="container">
     <p class="wg-eyebrow">Wat wij zien</p>
     <p class="vs-signal wg-reveal">{{ v.signaal }}</p>
+    {% if v.scan %}
+    <div class="vs-cost wg-reveal">
+      <div><small>Per week</small><strong>€2.080</strong></div>
+      <div><small>Na 4 weken</small><strong>€8.320</strong></div>
+      <div><small>Na 12 weken</small><strong>€24.960</strong></div>
+    </div>
+    <p class="wg-small" style="margin-top:14px">Rekensom: €65 per uur aan omzet × 32 uur per week. Werk dat blijft liggen of dat je klant elders laat doen.{% if v.scan.looptijd %} {{ v.scan.looptijd }}{% endif %}</p>
+    {% else %}
     <div class="vs-cost wg-reveal">
       <div><small>Na 1 maand</small><strong>€10.400</strong></div>
       <div><small>Na 2 maanden</small><strong>€20.800</strong></div>
       <div><small>Na 3 maanden</small><strong>€31.200</strong></div>
     </div>
     <p class="wg-small" style="margin-top:14px">Rekensom: €75 per uur aan omzet × 32 uur per week. Werk dat blijft liggen of dat je klant elders laat doen.</p>
+    {% endif %}
   </div>
 </section>
+{% if v.scan %}
+<section class="wg-section" style="padding-top:0">
+  <div class="container">
+    <p class="wg-eyebrow">Wij deden de scan op jullie vacature</p>
+    <h2 class="vs-h2">Drie dingen die een {{ v.functie }} nu tegenhouden.</h2>
+    <div class="vs-fix wg-reveal">
+      {% for f in v.scan.fix %}<div><p class="vs-fix__q">“{{ f.citaat }}”</p><h3>{{ f.kop }}</h3><p>{{ f.beter }}</p></div>{% endfor %}
+    </div>
+    <p class="wg-small" style="margin-top:16px">Gebaseerd op jullie eigen vacature{% if v.scan.bron %} ({{ v.scan.bron }}){% endif %}, bekeken op {{ v.scan.datum }}.</p>
+  </div>
+</section>
+{% endif %}
 
 <section class="wg-section wg-section--grey">
   <div class="container">
