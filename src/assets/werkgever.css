@@ -234,6 +234,9 @@
 .wg-incl li:before{content:"";position:absolute;left:0;top:13px;width:20px;height:20px;border-radius:50%;background:var(--wg-green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10.5l3 3 7-7' fill='none' stroke='%23111' stroke-width='2.4'/%3E%3C/svg%3E") center/14px no-repeat}
 .wg-prices .wg-price .button,.wg-prices .wg-price .wg-ghost{margin-top:auto;align-self:flex-start}
 .wg-prices .wg-price .wg-incl{margin-bottom:26px!important}
+.wg-prices .wg-price .button{align-self:stretch;text-align:center;white-space:normal;line-height:1.25;margin-right:0;margin-left:0;text-transform:none;letter-spacing:0;font-size:17px;font-weight:800;padding:14px 12px}
+.wg-prices .wg-price .button:before,.wg-prices .wg-price .button:after{display:none!important}
+.wg-prices .wg-price .wg-ghost{align-self:stretch;text-align:center}
 .wg-guar{margin-top:48px;border:2px solid var(--wg-gold);padding:34px 40px;display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px 40px;align-items:center}
 .wg-guar__title{font-size:30px;font-weight:900;line-height:1.1;color:#fff;margin:0}
 .wg-guar__title:before{content:"";display:block;width:46px;height:46px;margin-bottom:14px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M24 3l17 6v13c0 11-7 19-17 23C14 41 7 33 7 22V9z' fill='%23d1b75c'/%3E%3Cpath d='M16 24l6 6 11-12' fill='none' stroke='%23111' stroke-width='3.5'/%3E%3C/svg%3E") no-repeat}
