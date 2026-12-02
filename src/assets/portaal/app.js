@@ -234,9 +234,9 @@
           (late.length && !selYD ? '<p style="margin-top:14px"><a class="btn btn--gold btn--sm" href="mailto:team@youngdedicated.nl?subject=' + encodeURIComponent('Overstappen naar Voorgeselecteerd') + '">Geen tijd? Wij selecteren voor</a></p>' : '') + '</div>' +
         '<div class="card"><p class="card__label">Campagne</p><p class="big">' + eur(m.cpa) + ' <small>per sollicitant</small></p>' +
           '<div class="bar-legend"><span>Bereik inbegrepen</span><span>' + m.apps + ' sollicitanten</span></div></div>' +
-        (vA ? afspraakMini(vA) : '<div class="card"><p class="card__label">Garantie</p><p class="big">' + m.qual + ' <small>van ' + target + ' geschikt</small></p>' +
+        (vA ? afspraakMini(vA) : '<div class="card"><p class="card__label">Doel</p><p class="big">' + m.qual + ' <small>van ' + target + ' geschikt</small></p>' +
           '<div class="bar bar--green"><span style="width:' + Math.min(100, Math.round(m.qual / target * 100)) + '%"></span></div>' +
-          '<div class="bar-legend"><span>' + (m.qual >= target ? 'Doel gehaald' : 'Nog ' + (target - m.qual) + ' te gaan') + '</span><span>' + (day ? (day <= 30 ? 'Garantiecheck dag 30, nu dag ' + day : 'Dag ' + day + ' van 60') : 'Jaarmodel') + '</span></div></div>') +
+          '<div class="bar-legend"><span>' + (m.qual >= target ? 'Doel gehaald' : 'Nog ' + (target - m.qual) + ' te gaan') + '</span><span>' + (day ? (day <= 30 ? 'Check op dag 30, nu dag ' + day : 'Dag ' + day + ' van 60') : 'Doorlopend') + '</span></div></div>') +
       '</div>';
     if (cr.credit) h += '<div class="card section cashback"><div><p class="card__label">Cashback</p><b>' + eur(cr.credit) + ' tegoed</b><p class="hint">Een kandidaat die niet bij jou paste, is via ons netwerk elders aangenomen. Je tegoed gaat automatisch van je volgende vacature af.</p></div></div>';
     h += '<div class="section"><h2>' + (selYD ? 'Deze mensen bellen wij' : 'Bel deze mensen') + '</h2>' + (fresh.length ? '<div class="list">' + fresh.map(function (a) { return personRow(a, true); }).join('') + '</div>' : '<div class="card empty"><strong>Lekker bezig.</strong>Nieuwe sollicitanten verschijnen hier direct.</div>') + '</div>';
@@ -368,7 +368,7 @@
   }
   function guarantee(v, m, day) {
     var tgt = v.target_qualified || 5, q = Math.min(m.qual, tgt), pq = Math.round(q / tgt * 100);
-    if (v.plan !== 'vacature') return '<div class="card section"><p class="card__label">Doel</p><p class="big">' + m.qual + ' <small>van ' + tgt + ' geschikt</small></p><div class="bar bar--green"><span style="width:' + pq + '%"></span></div><p class="hint" style="margin-top:8px">Jaarmodel: we sturen elke maand bij op dit doel.</p></div>';
+    if (v.plan !== 'vacature') return '<div class="card section"><p class="card__label">Doel</p><p class="big">' + m.qual + ' <small>van ' + tgt + ' geschikt</small></p><div class="bar bar--green"><span style="width:' + pq + '%"></span></div><p class="hint" style="margin-top:8px">Doorlopend: we sturen elke maand bij op dit doel.</p></div>';
     var d = day || 1, status = m.qual >= tgt ? ['ok', 'Doel gehaald. Garantie niet nodig.'] : d <= 30 ? ['run', 'Op koers. Check op dag 30, nog ' + (30 - d) + ' dagen.'] : d <= 60 ? ['act', 'Garantie actief: 30 dagen gratis extra.'] : ['end', 'Niet gehaald: je krijgt €500 terug.'];
     return '<div class="card section gmeter gmeter--' + status[0] + '"><p class="card__label">Garantiemeter</p><div class="gm"><div><span>Geschikt</span><b>' + m.qual + ' / ' + tgt + '</b><div class="bar bar--green"><span style="width:' + pq + '%"></span></div></div>' +
       '<div><span>Dag</span><b>' + d + ' / ' + (d > 30 ? 60 : 30) + '</b><div class="bar"><span style="width:' + Math.min(100, Math.round(d / (d > 30 ? 60 : 30) * 100)) + '%"></span></div></div></div><p class="gm__status">' + status[1] + '</p></div>';
