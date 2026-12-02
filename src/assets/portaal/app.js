@@ -951,16 +951,17 @@
   function viewLogin(sent) {
     app.innerHTML = '<div class="login"><div class="login__art"><h2>Hier kiest<br>de monteur.</h2><p>Monteurs die bij jou willen, je pakket en de afspraak. Altijd live, op één plek.</p></div>' +
       '<form class="login__form" id="login"><img src="' + LOGO + '" alt="YoungDedicated">' +
-      (sent ? '<h1>Check je mail.</h1><p class="sub">We stuurden een inloglink naar ' + esc(sent) + '. Tik erop en je bent binnen.</p>'
+      (sent ? '<h1>Check je mail.</h1><p class="sub">Staat dit adres bij ons bekend, dan staat er binnen een minuut een inloglink in ' + esc(sent) + '. Tik erop en je bent binnen.</p>'
         : '<h1>Inloggen</h1><p class="sub">Geen wachtwoord nodig. Je krijgt een link per mail.</p><label for="email">E-mailadres</label><input id="email" type="email" required autocomplete="email" placeholder="naam@bedrijf.nl"><p style="margin-top:16px"><button class="btn btn--block" type="submit">Stuur mijn inloglink</button></p>') +
       '<p style="margin-top:8px"><button class="btn btn--ghost btn--block" type="button" data-action="demo">Bekijk de demo</button></p>' +
       '<div class="note">Nog geen account? Je krijgt toegang zodra je vacature bij ons live gaat.</div></form></div>';
     var f = document.getElementById('login');
     f.addEventListener('submit', function (e) {
       e.preventDefault(); var em = document.getElementById('email').value.trim();
-      sb.auth.signInWithOtp({ email: em, options: { emailRedirectTo: location.origin + '/portaal/', shouldCreateUser: true } }).then(function (r) {
-        if (r.error) toast('Versturen lukte niet. Probeer het over een minuut opnieuw.'); else viewLogin(em);
-      });
+      // Inloglink gaat via ons eigen mailadres (n8n), niet via de Supabase-standaardmail met limiet.
+      fetch('https://shegani.app.n8n.cloud/webhook/yd-portaal-login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: em }) })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); viewLogin(em); })
+        .catch(function () { toast('Versturen lukte niet. Probeer het over een minuut opnieuw.'); });
     });
   }
 
