@@ -234,9 +234,9 @@
           (late.length && !selYD ? '<p style="margin-top:14px"><a class="btn btn--gold btn--sm" href="mailto:team@youngdedicated.nl?subject=' + encodeURIComponent('Overstappen naar Voorgeselecteerd') + '">Geen tijd? Wij selecteren voor</a></p>' : '') + '</div>' +
         '<div class="card"><p class="card__label">Campagne</p><p class="big">' + eur(m.cpa) + ' <small>per sollicitant</small></p>' +
           '<div class="bar-legend"><span>Bereik inbegrepen</span><span>' + m.apps + ' sollicitanten</span></div></div>' +
-        (vA ? afspraakMini(vA) : '<div class="card"><p class="card__label">Garantie</p><p class="big">' + m.qual + ' <small>van ' + target + ' geschikt</small></p>' +
+        (vA ? afspraakMini(vA) : '<div class="card"><p class="card__label">Doel</p><p class="big">' + m.qual + ' <small>van ' + target + ' geschikt</small></p>' +
           '<div class="bar bar--green"><span style="width:' + Math.min(100, Math.round(m.qual / target * 100)) + '%"></span></div>' +
-          '<div class="bar-legend"><span>' + (m.qual >= target ? 'Doel gehaald' : 'Nog ' + (target - m.qual) + ' te gaan') + '</span><span>' + (day ? (day <= 30 ? 'Garantiecheck dag 30, nu dag ' + day : 'Dag ' + day + ' van 60') : 'Jaarmodel') + '</span></div></div>') +
+          '<div class="bar-legend"><span>' + (m.qual >= target ? 'Doel gehaald' : 'Nog ' + (target - m.qual) + ' te gaan') + '</span><span>' + (day ? (day <= 30 ? 'Check op dag 30, nu dag ' + day : 'Dag ' + day + ' van 60') : 'Doorlopend') + '</span></div></div>') +
       '</div>';
     if (cr.credit) h += '<div class="card section cashback"><div><p class="card__label">Cashback</p><b>' + eur(cr.credit) + ' tegoed</b><p class="hint">Een kandidaat die niet bij jou paste, is via ons netwerk elders aangenomen. Je tegoed gaat automatisch van je volgende vacature af.</p></div></div>';
     h += '<div class="section"><h2>' + (selYD ? 'Deze mensen bellen wij' : 'Bel deze mensen') + '</h2>' + (fresh.length ? '<div class="list">' + fresh.map(function (a) { return personRow(a, true); }).join('') + '</div>' : '<div class="card empty"><strong>Lekker bezig.</strong>Nieuwe sollicitanten verschijnen hier direct.</div>') + '</div>';
@@ -368,7 +368,7 @@
   }
   function guarantee(v, m, day) {
     var tgt = v.target_qualified || 5, q = Math.min(m.qual, tgt), pq = Math.round(q / tgt * 100);
-    if (v.plan !== 'vacature') return '<div class="card section"><p class="card__label">Doel</p><p class="big">' + m.qual + ' <small>van ' + tgt + ' geschikt</small></p><div class="bar bar--green"><span style="width:' + pq + '%"></span></div><p class="hint" style="margin-top:8px">Jaarmodel: we sturen elke maand bij op dit doel.</p></div>';
+    if (v.plan !== 'vacature') return '<div class="card section"><p class="card__label">Doel</p><p class="big">' + m.qual + ' <small>van ' + tgt + ' geschikt</small></p><div class="bar bar--green"><span style="width:' + pq + '%"></span></div><p class="hint" style="margin-top:8px">Doorlopend: we sturen elke maand bij op dit doel.</p></div>';
     var d = day || 1, status = m.qual >= tgt ? ['ok', 'Doel gehaald. Garantie niet nodig.'] : d <= 30 ? ['run', 'Op koers. Check op dag 30, nog ' + (30 - d) + ' dagen.'] : d <= 60 ? ['act', 'Garantie actief: 30 dagen gratis extra.'] : ['end', 'Niet gehaald: je krijgt €500 terug.'];
     return '<div class="card section gmeter gmeter--' + status[0] + '"><p class="card__label">Garantiemeter</p><div class="gm"><div><span>Geschikt</span><b>' + m.qual + ' / ' + tgt + '</b><div class="bar bar--green"><span style="width:' + pq + '%"></span></div></div>' +
       '<div><span>Dag</span><b>' + d + ' / ' + (d > 30 ? 60 : 30) + '</b><div class="bar"><span style="width:' + Math.min(100, Math.round(d / (d > 30 ? 60 : 30) * 100)) + '%"></span></div></div></div><p class="gm__status">' + status[1] + '</p></div>';
@@ -951,16 +951,17 @@
   function viewLogin(sent) {
     app.innerHTML = '<div class="login"><div class="login__art"><h2>Hier kiest<br>de monteur.</h2><p>Monteurs die bij jou willen, je pakket en de afspraak. Altijd live, op één plek.</p></div>' +
       '<form class="login__form" id="login"><img src="' + LOGO + '" alt="YoungDedicated">' +
-      (sent ? '<h1>Check je mail.</h1><p class="sub">We stuurden een inloglink naar ' + esc(sent) + '. Tik erop en je bent binnen.</p>'
+      (sent ? '<h1>Check je mail.</h1><p class="sub">Staat dit adres bij ons bekend, dan staat er binnen een minuut een inloglink in ' + esc(sent) + '. Tik erop en je bent binnen.</p>'
         : '<h1>Inloggen</h1><p class="sub">Geen wachtwoord nodig. Je krijgt een link per mail.</p><label for="email">E-mailadres</label><input id="email" type="email" required autocomplete="email" placeholder="naam@bedrijf.nl"><p style="margin-top:16px"><button class="btn btn--block" type="submit">Stuur mijn inloglink</button></p>') +
       '<p style="margin-top:8px"><button class="btn btn--ghost btn--block" type="button" data-action="demo">Bekijk de demo</button></p>' +
       '<div class="note">Nog geen account? Je krijgt toegang zodra je vacature bij ons live gaat.</div></form></div>';
     var f = document.getElementById('login');
     f.addEventListener('submit', function (e) {
       e.preventDefault(); var em = document.getElementById('email').value.trim();
-      sb.auth.signInWithOtp({ email: em, options: { emailRedirectTo: location.origin + '/portaal/', shouldCreateUser: true } }).then(function (r) {
-        if (r.error) toast('Versturen lukte niet. Probeer het over een minuut opnieuw.'); else viewLogin(em);
-      });
+      // Inloglink gaat via ons eigen mailadres (n8n), niet via de Supabase-standaardmail met limiet.
+      fetch('https://shegani.app.n8n.cloud/webhook/yd-portaal-login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: em }) })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); viewLogin(em); })
+        .catch(function () { toast('Versturen lukte niet. Probeer het over een minuut opnieuw.'); });
     });
   }
 
