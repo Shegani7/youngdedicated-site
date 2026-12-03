@@ -264,10 +264,16 @@
     return h;
   }
 
+  function chartMonthly(vacId) {
+    var ds = S.stats.filter(function (s) { return vacId === 'all' || s.vacancy_id === vacId; }).map(function (s) { return s.date; }).sort();
+    return ds.length > 1 && (new Date(ds[ds.length - 1]) - new Date(ds[0])) / 864e5 > 62;
+  }
   function chart(vacId) {
     var st = S.stats.filter(function (s) { return vacId === 'all' || s.vacancy_id === vacId; });
-    var by = {}; st.forEach(function (s) { var d = by[s.date] || (by[s.date] = { spend: 0, leads: 0 }); d.spend += s.spend_cents; d.leads += s.leads; });
-    var days = Object.keys(by).sort().slice(-30);
+    var ds = st.map(function (s) { return s.date; }).sort();
+    var monthly = ds.length > 1 && (new Date(ds[ds.length - 1]) - new Date(ds[0])) / 864e5 > 62;
+    var by = {}; st.forEach(function (s) { var k = monthly ? s.date.slice(0, 7) + '-01' : s.date; var d = by[k] || (by[k] = { spend: 0, leads: 0 }); d.spend += s.spend_cents; d.leads += s.leads; });
+    var days = Object.keys(by).sort().slice(monthly ? -12 : -30);
     if (!days.length) return '<div class="empty">Nog geen campagnedata. Die verschijnt zodra de campagne draait.</div>';
     var W = 720, H = 220, P = { l: 44, r: 36, t: 12, b: 26 }, iw = W - P.l - P.r, ih = H - P.t - P.b;
     var maxS = Math.max.apply(null, days.map(function (d) { return by[d].spend; })) || 1;
@@ -276,11 +282,11 @@
     var bars = days.map(function (d, i) { var hgt = by[d].spend / maxS * ih; return '<rect x="' + (P.l + i * bw + bw * 0.18).toFixed(1) + '" y="' + (P.t + ih - hgt).toFixed(1) + '" width="' + (bw * 0.64).toFixed(1) + '" height="' + hgt.toFixed(1) + '" rx="3" fill="#d1b75c"><title>' + d + ': ' + eur(by[d].spend) + ', ' + by[d].leads + ' sollicitanten</title></rect>'; }).join('');
     var pts = days.map(function (d, i) { return (P.l + i * bw + bw / 2).toFixed(1) + ',' + (P.t + ih - by[d].leads / maxL * ih).toFixed(1); });
     var dots = days.map(function (d, i) { return by[d].leads ? '<circle cx="' + (P.l + i * bw + bw / 2).toFixed(1) + '" cy="' + (P.t + ih - by[d].leads / maxL * ih).toFixed(1) + '" r="3.5" fill="#00a882"/>' : ''; }).join('');
-    var lbl = days.map(function (d, i) { return i % Math.ceil(days.length / 6) === 0 ? '<text x="' + (P.l + i * bw + bw / 2) + '" y="' + (H - 6) + '" text-anchor="middle">' + new Date(d).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' }) + '</text>' : ''; }).join('');
+    var lbl = days.map(function (d, i) { return i % Math.ceil(days.length / 6) === 0 ? '<text x="' + (P.l + i * bw + bw / 2) + '" y="' + (H - 6) + '" text-anchor="middle">' + new Date(d).toLocaleDateString('nl-NL', monthly ? { month: 'short', year: '2-digit' } : { day: 'numeric', month: 'short' }) + '</text>' : ''; }).join('');
     var grid = [0, 0.5, 1].map(function (f) { var y = P.t + ih - f * ih; return '<line x1="' + P.l + '" x2="' + (W - P.r) + '" y1="' + y + '" y2="' + y + '" stroke="#ece9df"/><text x="' + (P.l - 6) + '" y="' + (y + 4) + '" text-anchor="end">' + eur(maxS * f) + '</text><text x="' + (W - P.r + 6) + '" y="' + (y + 4) + '">' + (f === 0.5 ? '' : Math.round(maxL * f)) + '</text>'; }).join('');
-    return '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Besteding en sollicitanten per dag">' + grid + bars +
+    return '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Besteding en sollicitanten per ' + (monthly ? 'maand' : 'dag') + '">' + grid + bars +
       '<polyline points="' + pts.join(' ') + '" fill="none" stroke="#00a882" stroke-width="2.5" stroke-linejoin="round"/>' + dots + lbl + '</svg>' +
-      '<div class="legend"><span><i style="background:#d1b75c"></i>Besteed per dag (links)</span><span><i style="background:#00a882"></i>Sollicitanten per dag (rechts)</span></div>';
+      '<div class="legend"><span><i style="background:#d1b75c"></i>Besteed per ' + (monthly ? 'maand' : 'dag') + ' (links)</span><span><i style="background:#00a882"></i>Leads uit advertenties per ' + (monthly ? 'maand' : 'dag') + ' (rechts)</span></div>';
   }
 
   function viewResults() {
@@ -314,7 +320,7 @@
     var cr = credit();
     if (demo) h += '<div class="card section"><p class="card__label">Cashback uit het netwerk</p><div class="row" style="justify-content:space-between"><div><b class="big" style="font-size:32px">' + eur(cr.credit) + '</b><p class="hint">Tegoed voor je volgende vacature</p></div><div class="hint" style="max-width:420px">Wijs je een geschikte kandidaat af die toestemming gaf, dan bieden wij hem aan in ons recruitersnetwerk. Wordt hij elders aangenomen, dan krijg jij een deel van de fee terug.</div></div>' +
       cr.list.map(function (p) { return '<div class="money-row"><span>' + esc(p.initials) + ' · ' + esc(p.role) + ', geplaatst via ' + esc(p.recruiter) + '</span><b>+ ' + eur(Math.round(p.fee_cents * 0.2)) + '</b></div>'; }).join('') + '</div>';
-    h += '<div class="card section"><p class="card__label">Laatste 30 dagen</p>' + chart(S.vacFilter) + '</div>';
+    h += '<div class="card section"><p class="card__label">' + (chartMonthly(S.vacFilter) ? 'Per maand, laatste 12 maanden met campagne' : 'Laatste 30 dagen') + '</p>' + chart(S.vacFilter) + '</div>';
     var src = {}; scope(S.apps).forEach(function (a) { src[a.source || 'Onbekend'] = (src[a.source || 'Onbekend'] || 0) + 1; });
     h += '<div class="card section"><p class="card__label">Waar komen je sollicitanten vandaan</p>' + Object.keys(src).sort(function (a, b) { return src[b] - src[a]; }).map(function (k) { return '<div class="money-row"><span>' + esc(k) + '</span><b>' + src[k] + '</b></div>'; }).join('') + '</div>';
     return h;
@@ -431,7 +437,7 @@
       '<div class="report__head"><img src="' + LOGO + '" alt="YoungDedicated"><div><p class="card__label">Maandrapport</p><h1>' + esc(org) + '</h1><p class="sub">' + month + ' · ' + S.vacancies.map(function (v) { return esc(v.title); }).join(', ') + '</p></div></div>' +
       '<div class="kpis"><div class="kpi"><span>Sollicitanten</span><b>' + m.apps + '</b></div><div class="kpi"><span>Geschikt</span><b>' + m.qual + '</b></div><div class="kpi"><span>Aangenomen</span><b>' + m.hired + '</b></div><div class="kpi"><span>Besteed</span><b>' + eur(m.spend) + '</b></div><div class="kpi kpi--hl"><span>Per geschikte</span><b>' + (m.qual ? eur(m.cpq) : '–') + '</b></div></div>' +
       '<div class="card section"><p class="card__label">In het kort</p><p>' + m.apps + ' mensen solliciteerden, ' + m.qual + ' zijn geschikt en ' + m.hired + (m.hired === 1 ? ' is' : ' zijn') + ' aangenomen. Elke geschikte kandidaat kostte ' + (m.qual ? eur(m.cpq) : '–') + ' aan media.</p></div>' +
-      '<div class="card section"><p class="card__label">Per dag</p>' + chart('all') + '</div>' +
+      '<div class="card section"><p class="card__label">' + (chartMonthly('all') ? 'Per maand' : 'Per dag') + '</p>' + chart('all') + '</div>' +
       '<div class="grid grid-2 section"><div class="card"><p class="card__label">Van bereik naar aanname</p><div class="funnel">' + funnelRows(m) + '</div></div>' +
       '<div class="card"><p class="card__label">Bronnen</p>' + Object.keys(src).sort(function (a, b) { return src[b] - src[a]; }).map(function (k) { return '<div class="money-row"><span>' + esc(k) + '</span><b>' + src[k] + '</b></div>'; }).join('') +
       '<div class="money-row"><span>Bereik</span><b>inbegrepen</b></div><div class="money-row"><span>Besteed</span><b>' + eur(m.spend) + '</b></div></div></div>' +
