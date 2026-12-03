@@ -39,6 +39,36 @@
     return { n: items.filter(function (i) { return i.ok; }).length, of: items.length, items: items };
   }
   function matchBadge(a) { var m = match(a); if (!m.of) return ''; return '<span class="match' + (m.n === m.of ? ' match--full' : m.n === 0 ? ' match--none' : '') + '" title="Harde eisen">' + m.n + '/' + m.of + '</span>'; }
+  /* Belsnelheid: tijd tussen sollicitatie en eerste contact. Geimporteerde sollicitaties tellen niet mee. */
+  function speedStats(list) {
+    var hrs = (list || S.apps).filter(function (a) { return a.first_contact_at && !(a.answers || {}).recruitee_id; })
+      .map(function (a) { return Math.max(0, (new Date(a.first_contact_at) - new Date(a.created_at)) / 36e5); }).sort(function (x, y) { return x - y; });
+    if (!hrs.length) return null;
+    var mid = Math.floor(hrs.length / 2), med = hrs.length % 2 ? hrs[mid] : (hrs[mid - 1] + hrs[mid]) / 2;
+    return { n: hrs.length, median: med, inHour: Math.round(hrs.filter(function (h) { return h <= 1; }).length / hrs.length * 100) };
+  }
+  function dur(h) { return h < 1 ? Math.max(1, Math.round(h * 60)) + ' min' : h < 48 ? (Math.round(h * 10) / 10).toString().replace('.', ',') + ' uur' : Math.round(h / 24) + ' dagen'; }
+  /* Retentie: na 3 en 6 maanden vragen of de aangenomen monteur er nog werkt. */
+  var RET = [3, 6];
+  function retDue(a) {
+    if (a.stage !== 'aangenomen' || !a.stage_changed_at) return null;
+    var months = (Date.now() - new Date(a.stage_changed_at)) / (864e5 * 30.44);
+    var done = (S.retention || []).filter(function (e) { return e.application_id === a.id; }).map(function (e) { var m = /Na (\d) maanden/.exec(e.body || ''); return m ? +m[1] : 0; });
+    for (var i = RET.length - 1; i >= 0; i--) if (months >= RET[i]) return done.indexOf(RET[i]) > -1 || (i < RET.length - 1 && done.indexOf(RET[i + 1]) > -1) ? null : RET[i];
+    return null;
+  }
+  function retCard(a, m) {
+    return '<div class="card ret"><p class="card__label">' + m + ' maanden in dienst</p><p><b>Werkt ' + esc(a.candidate.first_name || name(a)) + ' nog bij jullie?</b></p>' +
+      '<div class="row"><button class="btn btn--green btn--sm" data-action="ret" data-id="' + a.id + '" data-m="' + m + '" data-v="ja">Ja, werkt er nog</button><button class="btn btn--ghost btn--sm" data-action="ret" data-id="' + a.id + '" data-m="' + m + '" data-v="nee">Nee, is weg</button></div>' +
+      '<p class="hint">Zo weten we welke kandidaten blijven en zoekt de campagne meer van hen.</p></div>';
+  }
+  function speedCard() {
+    var sp = speedStats();
+    if (!sp) return '<div class="card section speed"><div><p class="card__label">Jouw belsnelheid</p><p><b>Nog niet gemeten.</b> Bel of app je volgende sollicitant via de groene knop. Wij noteren automatisch hoe snel je reageert.</p><p class="hint">Monteurs kiezen de werkgever die het snelst belt.</p></div></div>';
+    var good = sp.median <= 1, ok = sp.median <= 24;
+    return '<div class="card section speed' + (good ? ' speed--good' : ok ? '' : ' speed--late') + '"><div><p class="card__label">Jouw belsnelheid</p><p class="big">' + dur(sp.median) + ' <small>tot eerste contact</small></p>' +
+      '<p class="hint">' + sp.inHour + '% binnen een uur gebeld, over ' + sp.n + (sp.n === 1 ? ' sollicitant' : ' sollicitanten') + '. ' + (good ? 'Topsnelheid. Zo kies je de beste monteur voordat een ander belt.' : ok ? 'Doel is binnen een uur. Monteurs kiezen de werkgever die het snelst belt.' : 'Te traag. Na een dag heeft de monteur vaak al een ander gesprek.') + '</p></div></div>';
+  }
   function intlPhone(p) { p = String(p || '').replace(/\D/g, ''); return p.charAt(0) === '0' ? '31' + p.slice(1) : p; }
   function toast(msg) { document.querySelectorAll('.toast').forEach(function (x) { x.remove(); }); var t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 2600); }
   var I = {
@@ -60,8 +90,9 @@
     orgs: function () { return Promise.resolve(window.YD_DEMO.orgs); },
     load: function (org) {
       var D = window.YD_DEMO; function f(x) { return x.organization_id === org; }
-      return Promise.resolve({ vacancies: D.vacancies.filter(f), apps: D.apps.filter(f), stats: D.stats.filter(f), budget: D.budget.filter(f) });
+      return Promise.resolve({ vacancies: D.vacancies.filter(f), apps: D.apps.filter(f), stats: D.stats.filter(f), budget: D.budget.filter(f), retention: (D.events || []).filter(function (e) { return e.type === 'retentie'; }) });
     },
+    firstContact: function (a) { if (!a.first_contact_at) a.first_contact_at = new Date().toISOString(); return Promise.resolve(); },
     events: function (a) { return Promise.resolve(window.YD_DEMO.events.filter(function (e) { return e.application_id === a.id; })); },
     setStage: function (a, stage) {
       var D = window.YD_DEMO;
@@ -99,8 +130,13 @@
         sb.from('vacancies').select('*').eq('organization_id', org).order('created_at'),
         sb.from('applications').select('*, candidate:candidates(first_name,last_name,email,phone,city,cv_path)').eq('organization_id', org).order('created_at', { ascending: false }),
         sb.from('campaign_stats_daily').select('*').eq('organization_id', org).order('date'),
-        sb.from('budget_transactions').select('*').eq('organization_id', org)
-      ]).then(function (r) { (r[0].data || []).forEach(function (v) { v.opgezegd_per = v.pakket_stop; if (v.pakket_start) v.start_date = v.pakket_start; }); return { vacancies: r[0].data || [], apps: r[1].data || [], stats: r[2].data || [], budget: r[3].data || [] }; });
+        sb.from('budget_transactions').select('*').eq('organization_id', org),
+        sb.from('application_events').select('application_id,body,created_at').eq('organization_id', org).eq('type', 'retentie')
+      ]).then(function (r) { (r[0].data || []).forEach(function (v) { v.opgezegd_per = v.pakket_stop; if (v.pakket_start) v.start_date = v.pakket_start; }); return { vacancies: r[0].data || [], apps: r[1].data || [], stats: r[2].data || [], budget: r[3].data || [], retention: r[4].data || [] }; });
+    },
+    firstContact: function (a) {
+      if (a.first_contact_at) return Promise.resolve();
+      return sb.rpc('mark_first_contact', { aid: a.id }).then(function (r) { if (r.error) throw r.error; a.first_contact_at = r.data || new Date().toISOString(); });
     },
     events: function (a) { return sb.from('application_events').select('*').eq('application_id', a.id).order('created_at').then(function (r) { return r.data || []; }); },
     setStage: function (a, stage) {
@@ -243,6 +279,9 @@
       '</div>';
     if (cr.credit) h += '<div class="card section cashback"><div><p class="card__label">Cashback</p><b>' + eur(cr.credit) + ' tegoed</b><p class="hint">Een kandidaat die niet bij jou paste, is via ons netwerk elders aangenomen. Je tegoed gaat automatisch van je volgende vacature af.</p></div></div>';
     h += '<div class="section"><h2>' + (selYD ? 'Deze mensen bellen wij' : 'Bel deze mensen') + '</h2>' + (fresh.length ? '<div class="list">' + fresh.map(function (a) { return personRow(a, true); }).join('') + '</div>' : '<div class="card empty"><strong>Lekker bezig.</strong>Nieuwe sollicitanten verschijnen hier direct.</div>') + '</div>';
+    h += speedCard();
+    var dueRet = S.apps.map(function (a) { return { a: a, m: retDue(a) }; }).filter(function (x) { return x.m; });
+    if (dueRet.length) h += '<div class="section"><h2>Even checken</h2><div class="grid grid-2">' + dueRet.map(function (x) { return retCard(x.a, x.m); }).join('') + '</div></div>';
     if (talks.length) h += '<div class="section"><h2>Neem een besluit</h2><p class="hint" style="margin:-6px 0 12px">Gesprek gehad. Aannemen of niet?</p><p><button class="btn btn--gold" data-action="decide-start">Beslis nu, één voor één</button></p><div class="list">' + talks.map(function (a) { return personRow(a, false); }).join('') + '</div></div>';
     return h;
   }
@@ -563,7 +602,8 @@
       '<div class="drawer__body">' +
         '<div class="row">' + (c.phone ? '<a class="btn btn--green" href="tel:' + esc(c.phone) + '" data-action="called" data-id="' + a.id + '">' + I.phone + 'Bel</a><a class="btn" style="background:#25d366" href="https://wa.me/' + intlPhone(c.phone) + '" target="_blank" rel="noopener" data-action="called" data-id="' + a.id + '">' + I.wa + 'WhatsApp</a>' : '') +
           (c.email ? '<a class="btn btn--ghost" href="mailto:' + esc(c.email) + '">' + I.mail + 'Mail</a>' : '') + '</div>' +
-        decide + (S.inviting ? invitePicker(a) : '') +
+        (a.first_contact_at && !(a.answers || {}).recruitee_id ? '<p class="hint">Eerste contact na ' + dur(Math.max(0, (new Date(a.first_contact_at) - new Date(a.created_at)) / 36e5)) + '.</p>' : '') +
+        decide + (retDue(a) ? retCard(a, retDue(a)) : '') + (S.inviting ? invitePicker(a) : '') +
         (match(a).of ? '<div class="card"><p class="card__label">Harde eisen</p><ul class="must">' + match(a).items.map(function (i) { return '<li class="' + (i.ok ? 'ok' : 'no') + '">' + esc(i.label) + '</li>'; }).join('') + '</ul></div>' : '') +
         autoCard(a) +
         '<div class="card"><p class="card__label">Geschikte kandidaat?</p><div class="row"><button class="chip" data-action="qual" data-v="true" aria-pressed="' + (a.qualified === true) + '">Ja, geschikt</button><button class="chip" data-action="qual" data-v="false" aria-pressed="' + (a.qualified === false) + '">Nee</button></div><p class="hint">Telt mee voor de afspraak en leert de campagne wie je zoekt.</p></div>' +
@@ -837,8 +877,22 @@
     if (act === 'called') {
       e.stopPropagation();
       var ca = S.apps.find(function (x) { return x.id === t.dataset.id; });
-      if (ca) api.addEvent(ca, 'contact', t.href.indexOf('wa.me') > -1 ? 'WhatsApp gestuurd' : 'Gebeld').catch(function () {});
+      if (ca) {
+        api.addEvent(ca, 'contact', t.href.indexOf('wa.me') > -1 ? 'WhatsApp gestuurd' : 'Gebeld').catch(function () {});
+        if (!ca.first_contact_at) api.firstContact(ca).then(function () { if (route() === 'vandaag' && !S.open) render(); }).catch(function () {});
+      }
       return;
+    }
+    if (act === 'ret') {
+      e.stopPropagation();
+      var ra = S.apps.find(function (x) { return x.id === t.dataset.id; }); if (!ra) return;
+      var body = 'Na ' + t.dataset.m + ' maanden nog in dienst: ' + t.dataset.v;
+      return api.addEvent(ra, 'retentie', body).then(function () {
+        (S.retention = S.retention || []).push({ application_id: ra.id, body: body, created_at: new Date().toISOString() });
+        toast(t.dataset.v === 'ja' ? 'Mooi. Genoteerd.' : 'Genoteerd. Dank voor je eerlijkheid.');
+        if (S.open === ra.id) return api.events(ra).then(function (ev) { S.events = ev; render(); });
+        render();
+      }).catch(function () { toast('Opslaan mislukt.'); });
     }
     if (act === 'open') { modal = null; return openApp(t.dataset.id); }
     if (act === 'me') { modal = modal === 'me' ? null : 'me'; if (modal) { S.team = null; api.team(S.orgId).then(function (t) { S.team = t; if (modal === 'me') render(); }, function () { S.team = []; if (modal === 'me') render(); }); } return render(); }

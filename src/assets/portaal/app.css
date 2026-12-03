@@ -377,3 +377,8 @@ button.demo-flag{border:0;cursor:pointer}
 .me .btn--block{margin-top:12px}
 .me__link{display:block;margin-top:14px;font-size:14px;font-weight:700;color:var(--ink)}
 .me__out{display:block;width:100%;margin-top:14px;padding:10px 0 2px;border:0;border-top:1px solid var(--line);background:none;text-align:left;font:inherit;font-size:14px;font-weight:700;color:var(--red);cursor:pointer}
+/* Belsnelheid en retentie */
+.speed{border-left:4px solid var(--gold)}
+.speed--good{border-left-color:#1f9d55}
+.speed--late{border-left-color:#d64545}
+.ret .row{margin-top:10px}
