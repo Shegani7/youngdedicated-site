@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   var SB_URL = 'https://spcnezlzxaqnjexuzeck.supabase.co';
+  function initials(n) { var d = String(n || '').trim().split(/\s+/).filter(Boolean); return d.length ? (d[0].charAt(0) + (d.length > 1 ? d[d.length - 1].charAt(0) : '')).toUpperCase() : '?'; }
   var SB_KEY = 'sb_publishable_1-tmttt2Tgvn59t8i6ZSJw_0tPoK8iF';
   var LOGO = '/assets/email/youngdedicated-logo.png';
   var STAGES = [
@@ -187,7 +188,7 @@
     return '<header class="top"><div class="top__in"><a href="#/vandaag"><img class="top__logo" src="' + LOGO + '" alt="YoungDedicated"></a>' +
       '<nav class="nav">' + NAV.map(function (n) { return '<a href="#/' + n[0] + '"' + (r === n[0] ? ' aria-current="page"' : '') + '>' + n[1] + '</a>'; }).join('') + '</nav>' +
       '<div class="top__right">' + (demo ? '<button class="demo-flag" data-action="tour" title="Rondleiding">Demo</button>' : '') + roleSel + orgSel + bellBtn() +
-      '<button class="avatar" data-action="logout" title="Uitloggen">' + esc((S.profile.full_name || '?').charAt(0).toUpperCase()) + '</button></div></div>' + (route() !== 'cockpit' ? kpiBar() : '') + '</header>' +
+      '<button class="avatar" data-action="logout" title="' + esc((S.profile.full_name ? S.profile.full_name + ' \u00b7 ' : '') + 'Uitloggen') + '" aria-label="Uitloggen">' + esc(initials(S.profile.full_name)) + '</button></div></div>' + (route() !== 'cockpit' ? kpiBar() : '') + '</header>' +
       '<main>' + inner + '</main>' + (demo && S.as !== 'recruiter' && route() !== 'rapport' ? '<div class="demo-live no-print"><button class="btn btn--sm" data-action="sim">+ Nieuwe sollicitant</button><button class="btn btn--ghost btn--sm" data-action="tour">Rondleiding</button></div>' : '') +
       '<nav class="tabs" style="grid-template-columns:repeat(' + NAV.length + ',1fr)">' + NAV.map(function (n) { return '<a href="#/' + n[0] + '"' + (r === n[0] ? ' aria-current="page"' : '') + '>' + n[2] + n[1] + '</a>'; }).join('') + '</nav>';
   }
