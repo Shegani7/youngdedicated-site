@@ -93,6 +93,8 @@
       return Promise.resolve({ vacancies: D.vacancies.filter(f), apps: D.apps.filter(f), stats: D.stats.filter(f), budget: D.budget.filter(f), retention: (D.events || []).filter(function (e) { return e.type === 'retentie'; }) });
     },
     firstContact: function (a) { if (!a.first_contact_at) a.first_contact_at = new Date().toISOString(); return Promise.resolve(); },
+    video: function () { return Promise.resolve(null); },
+    videoLink: function () { return Promise.resolve(location.origin + '/video/?k=test'); },
     events: function (a) { return Promise.resolve(window.YD_DEMO.events.filter(function (e) { return e.application_id === a.id; })); },
     setStage: function (a, stage) {
       var D = window.YD_DEMO;
@@ -131,9 +133,20 @@
         sb.from('applications').select('*, candidate:candidates(first_name,last_name,email,phone,city,cv_path)').eq('organization_id', org).order('created_at', { ascending: false }),
         sb.from('campaign_stats_daily').select('*').eq('organization_id', org).order('date'),
         sb.from('budget_transactions').select('*').eq('organization_id', org),
-        sb.from('application_events').select('application_id,body,created_at').eq('organization_id', org).eq('type', 'retentie')
-      ]).then(function (r) { (r[0].data || []).forEach(function (v) { v.opgezegd_per = v.pakket_stop; if (v.pakket_start) v.start_date = v.pakket_start; }); return { vacancies: r[0].data || [], apps: r[1].data || [], stats: r[2].data || [], budget: r[3].data || [], retention: r[4].data || [] }; });
+        sb.from('application_events').select('application_id,body,created_at').eq('organization_id', org).eq('type', 'retentie'),
+        sb.from('video_invites').select('application_id').eq('organization_id', org).not('uploaded_at', 'is', null)
+      ]).then(function (r) { S.videos = {}; (r[5].data || []).forEach(function (x) { S.videos[x.application_id] = true; }); (r[0].data || []).forEach(function (v) { v.opgezegd_per = v.pakket_stop; if (v.pakket_start) v.start_date = v.pakket_start; }); return { vacancies: r[0].data || [], apps: r[1].data || [], stats: r[2].data || [], budget: r[3].data || [], retention: r[4].data || [] }; });
     },
+    video: function (a) {
+      return sb.from('video_invites').select('token,video_path,mode,video_seconds').eq('application_id', a.id).not('uploaded_at', 'is', null).maybeSingle().then(function (r) {
+        var x = r.data; if (!x || !x.video_path) return null;
+        return sb.storage.from('videos').createSignedUrl(x.video_path, 3600).then(function (u) {
+          sb.rpc('video_viewed', { t: x.token }).then(function () {}, function () {});
+          return u.data ? { url: u.data.signedUrl, mode: x.mode, secs: x.video_seconds } : null;
+        });
+      });
+    },
+    videoLink: function (a) { return sb.rpc('create_video_invites', { p_app_ids: [a.id] }).then(function (r) { if (r.error || !r.data || !r.data[0]) throw r.error || new Error('geen link'); return location.origin + '/video/?k=' + r.data[0].token; }); },
     firstContact: function (a) {
       if (a.first_contact_at) return Promise.resolve();
       return sb.rpc('mark_first_contact', { aid: a.id }).then(function (r) { if (r.error) throw r.error; a.first_contact_at = r.data || new Date().toISOString(); });
@@ -246,7 +259,7 @@
     return '<div class="person" role="button" tabindex="0" data-action="open" data-id="' + a.id + '">' +
       '<span class="person__ini">' + esc(ini(a)) + '</span>' +
       '<span class="person__main"><p class="person__name">' + esc(name(a)) + '</p><p class="person__meta">' + esc(v.title || '') + ' · ' + esc(a.candidate.city || '') + ' · ' + ago(a.created_at) + '</p></span>' +
-      matchBadge(a) + (withTimer ? timer(a) : '') +
+      matchBadge(a) + (S.videos && S.videos[a.id] ? '<span class="vid-badge" title="Heeft een video">▶ Video</span>' : '') + (withTimer ? timer(a) : '') +
       '<span class="person__act">' + (a.candidate.phone ? '<a class="icon-btn icon-btn--green" href="tel:' + esc(a.candidate.phone) + '" data-action="called" data-id="' + a.id + '" aria-label="Bel ' + esc(name(a)) + '">' + I.phone + '</a>' : '') + '</span></div>';
   }
 
@@ -603,6 +616,8 @@
         '<div class="row">' + (c.phone ? '<a class="btn btn--green" href="tel:' + esc(c.phone) + '" data-action="called" data-id="' + a.id + '">' + I.phone + 'Bel</a><a class="btn" style="background:#25d366" href="https://wa.me/' + intlPhone(c.phone) + '" target="_blank" rel="noopener" data-action="called" data-id="' + a.id + '">' + I.wa + 'WhatsApp</a>' : '') +
           (c.email ? '<a class="btn btn--ghost" href="mailto:' + esc(c.email) + '">' + I.mail + 'Mail</a>' : '') + '</div>' +
         (a.first_contact_at && !(a.answers || {}).recruitee_id ? '<p class="hint">Eerste contact na ' + dur(Math.max(0, (new Date(a.first_contact_at) - new Date(a.created_at)) / 36e5)) + '.</p>' : '') +
+        (S.vid ? '<div class="card vid"><p class="card__label">' + (S.vid.mode === 'klus' ? 'Video van zijn werk' : 'Video-profiel') + '</p><video src="' + esc(S.vid.url) + '" controls playsinline preload="metadata"></video></div>' : '') +
+        (S.profile && S.profile.role === 'yd_admin' && !S.vid ? '<p><button class="btn btn--ghost btn--sm" data-action="vidlink">Videolink kopiëren</button></p>' : '') +
         decide + (retDue(a) ? retCard(a, retDue(a)) : '') + (S.inviting ? invitePicker(a) : '') +
         (match(a).of ? '<div class="card"><p class="card__label">Harde eisen</p><ul class="must">' + match(a).items.map(function (i) { return '<li class="' + (i.ok ? 'ok' : 'no') + '">' + esc(i.label) + '</li>'; }).join('') + '</ul></div>' : '') +
         autoCard(a) +
@@ -845,9 +860,10 @@
     bindDnD();
   }
   function openApp(id) {
-    S.open = id; S.events = []; S.inviting = false; S.slot = 0;
+    S.open = id; S.events = []; S.inviting = false; S.slot = 0; S.vid = null;
     var a = S.apps.find(function (x) { return x.id === id; });
     render();
+    api.video(a).then(function (x) { S.vid = x; if (S.open === id && x) render(); }).catch(function () {});
     api.events(a).then(function (e) { S.events = e; if (S.open === id) render(); });
   }
   function bindDnD() {
@@ -882,6 +898,12 @@
         if (!ca.first_contact_at) api.firstContact(ca).then(function () { if (route() === 'vandaag' && !S.open) render(); }).catch(function () {});
       }
       return;
+    }
+    if (act === 'vidlink' && a) {
+      return api.videoLink(a).then(function (url) {
+        var done = function () { toast('Videolink gekopieerd.'); };
+        if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, function () { window.prompt('Videolink', url); }); else window.prompt('Videolink', url);
+      }).catch(function () { toast('Link maken mislukt.'); });
     }
     if (act === 'ret') {
       e.stopPropagation();
