@@ -1,8 +1,34 @@
 [
-  {"label": "Servicemonteur werven", "url": "/servicemonteur-werven/"},
-  {"label": "Installatiemonteur werven", "url": "/installatiemonteur-werven/"},
-  {"label": "Monteur werven in Utrecht", "url": "/monteur-werven-utrecht/"},
-  {"label": "Monteur werven in Amersfoort", "url": "/monteur-werven-amersfoort/"},
-  {"label": "Monteur vinden lukt niet?", "url": "/monteur-vinden/"},
-  {"label": "Wat kost een openstaande vacature?", "url": "/kosten-openstaande-vacature/"}
+  {
+    "label": "Servicemonteur werven",
+    "url": "/servicemonteur-werven/"
+  },
+  {
+    "label": "Installatiemonteur werven",
+    "url": "/installatiemonteur-werven/"
+  },
+  {
+    "label": "Monteur werven in Utrecht",
+    "url": "/monteur-werven-utrecht/"
+  },
+  {
+    "label": "Monteur werven in Amersfoort",
+    "url": "/monteur-werven-amersfoort/"
+  },
+  {
+    "label": "Monteur vinden lukt niet?",
+    "url": "/monteur-vinden/"
+  },
+  {
+    "label": "Wat kost een openstaande vacature?",
+    "url": "/kosten-openstaande-vacature/"
+  },
+  {
+    "label": "Wat kost een recruiter voor een monteur?",
+    "url": "/kosten-recruiter-monteur/"
+  },
+  {
+    "label": "Uitzendbureau of zelf werven?",
+    "url": "/uitzendbureau-of-zelf-werven/"
+  }
 ]
