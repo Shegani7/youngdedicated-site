@@ -69,11 +69,11 @@
     return '<div class="card section speed' + (good ? ' speed--good' : ok ? '' : ' speed--late') + '"><div><p class="card__label">Jouw belsnelheid</p><p class="big">' + dur(sp.median) + ' <small>tot eerste contact</small></p>' +
       '<p class="hint">' + sp.inHour + '% binnen een uur gebeld, over ' + sp.n + (sp.n === 1 ? ' sollicitant' : ' sollicitanten') + '. ' + (good ? 'Topsnelheid. Zo kies je de beste monteur voordat een ander belt.' : ok ? 'Doel is binnen een uur. Monteurs kiezen de werkgever die het snelst belt.' : 'Te traag. Na een dag heeft de monteur vaak al een ander gesprek.') + '</p></div></div>';
   }
-  var VID_QS = { mij: ['Hoe heet je en wat voor werk doe je?', 'Hoe lang doe je dit werk al?', 'Wat vind je het leukste aan je vak?', 'Wat maakt een werkgever goed voor jou?'], klus: ['Wat zien we hier?', 'Wat heb je gedaan?', 'Waar ben je trots op?'] };
+  var VID_QS = { mij: ['Hoe heet je en wat voor werk doe je?', 'Wat maakt een werkgever goed voor jou?'], klus: ['Wat zien we hier?', 'Wat heb je gedaan?', 'Waar ben je trots op?'] };
   function bindVideo() {
     var el = document.getElementById('vidplayer'); if (!el || !S.vid || el.dataset.bound) return; el.dataset.bound = '1';
-    var list = S.vid.clips, i = 0, lab = document.getElementById('vidq'), qs = VID_QS[S.vid.mode] || [];
-    function load(n) { i = n; el.src = list[i].url; if (lab) lab.textContent = list.length > 1 ? (qs[(list[i].n || i + 1) - 1] || '') + '  ·  ' + (i + 1) + '/' + list.length : ''; }
+    var list = S.vid.clips, i = 0, lab = document.getElementById('vidq');
+    function load(n) { i = n; el.src = list[i].url; var qs = VID_QS[list[i].mode || S.vid.mode] || []; if (lab) lab.textContent = list.length > 1 ? (qs[(list[i].n || i + 1) - 1] || '') + '  ·  ' + (i + 1) + '/' + list.length : ''; }
     el.addEventListener('ended', function () { if (i < list.length - 1) { load(i + 1); el.play(); } else load(0); });
     load(0);
   }
@@ -154,7 +154,7 @@
           if (!ps.length) return null;
           return sb.storage.from('videos').createSignedUrls(ps, 3600).then(function (u) {
             sb.rpc('video_viewed', { t: x.token }).then(function () {}, function () {});
-            var clips = (u.data || []).filter(function (c) { return c.signedUrl; }).map(function (c) { var m = /q(\d+)\.[a-z0-9]+$/i.exec(c.path || ''); return { url: c.signedUrl, n: m ? +m[1] : 0 }; });
+            var clips = (u.data || []).filter(function (c) { return c.signedUrl; }).map(function (c) { var m = /(?:(klus|mij)-)?q(\d+)\.[a-z0-9]+$/i.exec(c.path || ''); return { url: c.signedUrl, n: m ? +m[2] : 0, mode: m && m[1] }; });
             return clips.length ? { clips: clips, mode: x.mode, secs: x.video_seconds } : null;
           });
         });
@@ -623,7 +623,9 @@
     var decide = next
       ? '<div class="decide"><button class="btn ' + (next[0] === 'aangenomen' ? 'btn--green' : '') + '" data-action="' + (next[0] === 'invite' ? 'invite' : 'stage') + '" data-stage="' + next[0] + '">' + next[1] + '</button><button class="btn btn--red" data-action="stage" data-stage="afgewezen">Afwijzen</button></div>'
       : '<div class="card" style="text-align:center"><b>' + (a.stage === 'aangenomen' ? 'Aangenomen. Gefeliciteerd!' : 'Afgewezen') + '</b><p><button class="btn btn--ghost btn--sm" data-action="stage" data-stage="gebeld">Terugzetten</button></p></div>';
-    var qa = Object.keys(a.answers || {}).map(function (k) { return '<dt>' + esc(k) + '</dt><dd>' + esc(a.answers[k]) + '</dd>'; }).join('');
+    var SKK = ['Vakgebied', 'Kan ik', 'Certificaten', 'Ervaring', 'Rijbewijs'], SKL = { 'Vakgebied': 'Vak', 'Kan ik': 'Goed in', 'Certificaten': 'Papieren', 'Ervaring': 'Ervaring', 'Rijbewijs': 'Rijbewijs' };
+    var skill = SKK.filter(function (k) { return (a.answers || {})[k]; }).map(function (k) { return '<dt>' + SKL[k] + '</dt><dd>' + esc(a.answers[k]) + '</dd>'; }).join('');
+    var qa = Object.keys(a.answers || {}).filter(function (k) { return SKK.indexOf(k) < 0 && k !== 'recruitee_id'; }).map(function (k) { return '<dt>' + esc(k) + '</dt><dd>' + esc(a.answers[k]) + '</dd>'; }).join('');
     var tl = S.events.slice().reverse().map(function (e) {
       var txt = e.type === 'fase' ? 'Van ' + (STAGE_LABEL[e.from_stage] || e.from_stage) + ' naar <b>' + (STAGE_LABEL[e.to_stage] || e.to_stage) + '</b>' : esc(e.body || '');
       return '<li>' + txt + '<small>' + esc(e.actor_name || '') + ' · ' + fdate(e.created_at) + '</small></li>';
@@ -636,7 +638,8 @@
         '<div class="row">' + (c.phone ? '<a class="btn btn--green" href="tel:' + esc(c.phone) + '" data-action="called" data-id="' + a.id + '">' + I.phone + 'Bel</a><a class="btn" style="background:#25d366" href="https://wa.me/' + intlPhone(c.phone) + '" target="_blank" rel="noopener" data-action="called" data-id="' + a.id + '">' + I.wa + 'WhatsApp</a>' : '') +
           (c.email ? '<a class="btn btn--ghost" href="mailto:' + esc(c.email) + '">' + I.mail + 'Mail</a>' : '') + '</div>' +
         (a.first_contact_at && !(a.answers || {}).recruitee_id ? '<p class="hint">Eerste contact na ' + dur(Math.max(0, (new Date(a.first_contact_at) - new Date(a.created_at)) / 36e5)) + '.</p>' : '') +
-        (S.vid ? '<div class="card vid"><p class="card__label">' + (S.vid.mode === 'klus' ? 'Video van zijn werk' : 'Video-interview') + '</p><video id="vidplayer" controls playsinline preload="metadata"></video><p class="vid__q" id="vidq"></p></div>' : '') +
+        (skill ? '<div class="card skills"><p class="card__label">Vakmanschap</p><dl class="qa" style="margin:0">' + skill + '</dl></div>' : '') +
+        (S.vid ? '<div class="card vid"><p class="card__label">' + (S.vid.mode === 'klus' ? 'Video: zo werkt deze vakman' : S.vid.mode === 'klus+mij' ? 'Video: het werk en de persoon' : 'Video-interview') + '</p><video id="vidplayer" controls playsinline preload="metadata"></video><p class="vid__q" id="vidq"></p></div>' : '') +
         (S.profile && S.profile.role === 'yd_admin' && !S.vid ? '<p><button class="btn btn--ghost btn--sm" data-action="vidlink">Videolink kopiëren</button></p>' : '') +
         decide + (retDue(a) ? retCard(a, retDue(a)) : '') + (S.inviting ? invitePicker(a) : '') +
         (match(a).of ? '<div class="card"><p class="card__label">Harde eisen</p><ul class="must">' + match(a).items.map(function (i) { return '<li class="' + (i.ok ? 'ok' : 'no') + '">' + esc(i.label) + '</li>'; }).join('') + '</ul></div>' : '') +
