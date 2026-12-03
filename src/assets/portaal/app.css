@@ -367,3 +367,13 @@ button.demo-flag{border:0;cursor:pointer}
 .tchat__in{margin-top:12px;flex-wrap:nowrap}
 .tchat__in input{flex:1;min-width:0;margin:0}
 @media (max-width:575.98px){.tgrid{grid-template-columns:1fr 1fr;gap:10px}.tcard{padding:8px}.tvid__ini{font-size:36px}.tbadges{display:none}}
+/* accountmenu */
+.me__head{display:flex;gap:12px;align-items:center;padding:4px 0 14px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.me__head b{display:block;font-size:15px}
+.me__head small,.me__row small{display:block;color:var(--muted);font-size:12px;word-break:break-all}
+.avatar--lg{width:44px;height:44px;font-size:16px;flex:none;cursor:default}
+.me__row{padding:6px 0;border-bottom:1px solid var(--line)}
+.me__row b{font-size:14px}
+.me .btn--block{margin-top:12px}
+.me__link{display:block;margin-top:14px;font-size:14px;font-weight:700;color:var(--ink)}
+.me__out{display:block;width:100%;margin-top:14px;padding:10px 0 2px;border:0;border-top:1px solid var(--line);background:none;text-align:left;font:inherit;font-size:14px;font-weight:700;color:var(--red);cursor:pointer}
