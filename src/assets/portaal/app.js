@@ -83,6 +83,7 @@
     interview: function (id, when) { return Promise.resolve(); },
     pakketStop: function (v, undo) { var st = undo ? null : stopDate(v); v.opgezegd_per = st && st.toISOString(); return Promise.resolve(v.opgezegd_per); },
     pakketSet: function (v, p) { v.pakket_next = p; return Promise.resolve(); },
+    team: function (org) { return Promise.resolve([{ voornaam: 'Sanne', achternaam: 'de Vries', email: 'sanne@voorbeeld.nl' }, { voornaam: 'Mark', achternaam: 'Jansen', email: 'mark@voorbeeld.nl' }]); },
     signOut: function () { sessionStorage.removeItem('yd-demo'); location.href = '/portaal/'; }
   } : {
     session: function () {
@@ -91,6 +92,7 @@
         return sb.from('profiles').select('*').eq('id', u.id).single().then(function (p) { return p.data; });
       });
     },
+    team: function (org) { return sb.rpc('my_team', { p_org: org }).then(function (r) { return r.data || []; }); },
     orgs: function () { return sb.from('organizations').select('id,name').order('name').then(function (r) { return r.data || []; }); },
     load: function (org) {
       return Promise.all([
@@ -188,7 +190,7 @@
     return '<header class="top"><div class="top__in"><a href="#/vandaag"><img class="top__logo" src="' + LOGO + '" alt="YoungDedicated"></a>' +
       '<nav class="nav">' + NAV.map(function (n) { return '<a href="#/' + n[0] + '"' + (r === n[0] ? ' aria-current="page"' : '') + '>' + n[1] + '</a>'; }).join('') + '</nav>' +
       '<div class="top__right">' + (demo ? '<button class="demo-flag" data-action="tour" title="Rondleiding">Demo</button>' : '') + roleSel + orgSel + bellBtn() +
-      '<button class="avatar" data-action="logout" title="' + esc((S.profile.full_name ? S.profile.full_name + ' \u00b7 ' : '') + 'Uitloggen') + '" aria-label="Uitloggen">' + esc(initials(S.profile.full_name)) + '</button></div></div>' + (route() !== 'cockpit' ? kpiBar() : '') + '</header>' +
+      '<button class="avatar" data-action="me" title="' + esc(S.profile.full_name || 'Mijn account') + '" aria-label="Mijn account" aria-haspopup="dialog">' + esc(initials(S.profile.full_name)) + '</button></div></div>' + (route() !== 'cockpit' ? kpiBar() : '') + '</header>' +
       '<main>' + inner + '</main>' + (demo && S.as !== 'recruiter' && route() !== 'rapport' ? '<div class="demo-live no-print"><button class="btn btn--sm" data-action="sim">+ Nieuwe sollicitant</button><button class="btn btn--ghost btn--sm" data-action="tour">Rondleiding</button></div>' : '') +
       '<nav class="tabs" style="grid-template-columns:repeat(' + NAV.length + ',1fr)">' + NAV.map(function (n) { return '<a href="#/' + n[0] + '"' + (r === n[0] ? ' aria-current="page"' : '') + '>' + n[2] + n[1] + '</a>'; }).join('') + '</nav>';
   }
@@ -401,6 +403,18 @@
         var attr = x.id ? 'data-action="open" data-id="' + x.id + '"' : x.act ? 'data-action="' + x.act + '"' : 'data-action="go" data-href="' + x.href + '"';
         return '<button class="notif__i notif__i--' + x.k + '" ' + attr + '><b>' + esc(x.t) + '</b><small>' + esc(x.s) + '</small></button>';
       }).join('') : '<p class="hint">Niets nieuws. Lekker rustig.</p>') + '</div>';
+  }
+  function panelMe() {
+    var p = S.profile || {}, org = (S.orgs.find(function (o) { return o.id === S.orgId; }) || {}).name || '';
+    var team = S.team || [];
+    var ask = 'mailto:team@youngdedicated.nl?subject=' + encodeURIComponent('Collega toegang geven tot het portaal' + (org ? ' (' + org + ')' : '')) + '&body=' + encodeURIComponent('Graag toegang voor:\nVoornaam:\nAchternaam:\nE-mailadres:\n\nGroet,\n' + (p.full_name || ''));
+    var help = 'mailto:team@youngdedicated.nl?subject=' + encodeURIComponent('Vraag over het portaal' + (org ? ' (' + org + ')' : ''));
+    return '<div class="scrim scrim--clear" data-action="close"></div><div class="notif me" role="dialog" aria-label="Mijn account">' +
+      '<div class="me__head"><span class="avatar avatar--lg" aria-hidden="true">' + esc(initials(p.full_name)) + '</span><div><b>' + esc(p.full_name || 'Mijn account') + '</b>' + (org ? '<small>' + esc(org) + '</small>' : '') + '<small>' + esc(p.email || '') + '</small></div></div>' +
+      (org ? '<p class="card__label">Mijn bedrijf</p>' + (S.team == null ? '<p class="hint">Laden...</p>' : team.length ? team.map(function (t) { return '<div class="me__row"><b>' + esc([t.voornaam, t.achternaam].filter(Boolean).join(' ') || t.email) + '</b><small>' + esc(t.email) + '</small></div>'; }).join('') : '<p class="hint">Nog niemand anders met toegang.</p>') +
+        '<a class="btn btn--ghost btn--sm btn--block" href="' + ask + '">Collega toegang geven</a>' : '') +
+      '<a class="me__link" href="' + help + '">Hulp nodig? Mail ons</a>' +
+      '<button class="me__out" data-action="logout">Uitloggen</button></div>';
   }
   /* ---------- maandrapport ---------- */
   function viewReport() {
@@ -786,7 +800,7 @@
     if (S.as === 'recruiter') S.tour = null;
     var body = r === 'rapport' ? viewReport() : r === 'kandidaten' ? viewCandidates() : r === 'resultaten' ? viewResults() : r === 'vacatures' ? (parts[1] ? viewVacancy(parts[1]) : viewVacancies()) :
       r === 'cockpit' ? viewCockpit() : r === 'monteurs' ? viewTalent() : r === 'pool' ? viewPool() : r === 'plaatsingen' ? viewPlacements() : viewToday();
-    app.innerHTML = shell(body) + (S.open ? drawer() : '') + (modal === 'buy' ? modalBuy() : modal === 'wiz' ? modalWizard() : modal === 'claim' ? modalClaim() : modal === 'decide' ? modalDecide() : modal === 'notif' ? panelNotif() : modal === 'talent' ? modalTalent() : '') + (S.tour != null ? tourCard() : '');
+    app.innerHTML = shell(body) + (S.open ? drawer() : '') + (modal === 'buy' ? modalBuy() : modal === 'wiz' ? modalWizard() : modal === 'claim' ? modalClaim() : modal === 'decide' ? modalDecide() : modal === 'notif' ? panelNotif() : modal === 'me' ? panelMe() : modal === 'talent' ? modalTalent() : '') + (S.tour != null ? tourCard() : '');
     document.body.classList.toggle('is-report', r === 'rapport');
     bindDnD();
   }
@@ -827,6 +841,7 @@
       return;
     }
     if (act === 'open') { modal = null; return openApp(t.dataset.id); }
+    if (act === 'me') { modal = modal === 'me' ? null : 'me'; if (modal) { S.team = null; api.team(S.orgId).then(function (t) { S.team = t; if (modal === 'me') render(); }, function () { S.team = []; if (modal === 'me') render(); }); } return render(); }
     if (act === 'notif') { modal = modal === 'notif' ? null : 'notif'; S.seenAt = Date.now(); return render(); }
     if (act === 'go') { modal = null; location.hash = t.dataset.href; return; }
     if (act === 'print') return window.print();
