@@ -51,3 +51,10 @@ p{margin:0}
 .done .big{font-size:64px}
 .err{background:#fff0f0;border-radius:14px;padding:12px 14px;font-weight:700;color:#a11}
 @media (orientation:landscape){.stage video{object-fit:contain}.prompt,.prog{width:min(560px,calc(100% - 28px));margin-left:auto;margin-right:auto}}
+.prompt .eg{margin-top:8px;color:#d8d5cc;font-weight:600;font-size:15px;font-style:italic}
+.btn--dark{color:#fff;border-color:rgba(255,255,255,.5)}
+.ctrl__tip{flex:1;max-width:220px;text-align:center;font-weight:800;font-size:15px;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.story{display:grid;gap:8px}
+.story__q{font-weight:800;text-align:center}
+.qs--redo li{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.qs--redo .link{padding:0;flex:none}

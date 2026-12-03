@@ -69,6 +69,14 @@
     return '<div class="card section speed' + (good ? ' speed--good' : ok ? '' : ' speed--late') + '"><div><p class="card__label">Jouw belsnelheid</p><p class="big">' + dur(sp.median) + ' <small>tot eerste contact</small></p>' +
       '<p class="hint">' + sp.inHour + '% binnen een uur gebeld, over ' + sp.n + (sp.n === 1 ? ' sollicitant' : ' sollicitanten') + '. ' + (good ? 'Topsnelheid. Zo kies je de beste monteur voordat een ander belt.' : ok ? 'Doel is binnen een uur. Monteurs kiezen de werkgever die het snelst belt.' : 'Te traag. Na een dag heeft de monteur vaak al een ander gesprek.') + '</p></div></div>';
   }
+  var VID_QS = { mij: ['Hoe heet je en wat voor werk doe je?', 'Hoe lang doe je dit werk al?', 'Wat vind je het leukste aan je vak?', 'Wat maakt een werkgever goed voor jou?'], klus: ['Wat zien we hier?', 'Wat heb je gedaan?', 'Waar ben je trots op?'] };
+  function bindVideo() {
+    var el = document.getElementById('vidplayer'); if (!el || !S.vid || el.dataset.bound) return; el.dataset.bound = '1';
+    var list = S.vid.clips, i = 0, lab = document.getElementById('vidq'), qs = VID_QS[S.vid.mode] || [];
+    function load(n) { i = n; el.src = list[i].url; if (lab) lab.textContent = list.length > 1 ? (qs[(list[i].n || i + 1) - 1] || '') + '  ·  ' + (i + 1) + '/' + list.length : ''; }
+    el.addEventListener('ended', function () { if (i < list.length - 1) { load(i + 1); el.play(); } else load(0); });
+    load(0);
+  }
   function intlPhone(p) { p = String(p || '').replace(/\D/g, ''); return p.charAt(0) === '0' ? '31' + p.slice(1) : p; }
   function toast(msg) { document.querySelectorAll('.toast').forEach(function (x) { x.remove(); }); var t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 2600); }
   var I = {
@@ -90,7 +98,7 @@
     orgs: function () { return Promise.resolve(window.YD_DEMO.orgs); },
     load: function (org) {
       var D = window.YD_DEMO; function f(x) { return x.organization_id === org; }
-      return Promise.resolve({ vacancies: D.vacancies.filter(f), apps: D.apps.filter(f), stats: D.stats.filter(f), budget: D.budget.filter(f), retention: (D.events || []).filter(function (e) { return e.type === 'retentie'; }) });
+      return Promise.resolve({ vacancies: D.vacancies.filter(f), apps: D.apps.filter(f), stats: D.stats.filter(f), budget: D.budget.filter(f), retention: (D.events || []).filter(function (e) { return /maanden nog in dienst/.test(e.body || ''); }) });
     },
     firstContact: function (a) { if (!a.first_contact_at) a.first_contact_at = new Date().toISOString(); return Promise.resolve(); },
     video: function () { return Promise.resolve(null); },
@@ -133,16 +141,22 @@
         sb.from('applications').select('*, candidate:candidates(first_name,last_name,email,phone,city,cv_path)').eq('organization_id', org).order('created_at', { ascending: false }),
         sb.from('campaign_stats_daily').select('*').eq('organization_id', org).order('date'),
         sb.from('budget_transactions').select('*').eq('organization_id', org),
-        sb.from('application_events').select('application_id,body,created_at').eq('organization_id', org).eq('type', 'retentie'),
+        sb.from('application_events').select('application_id,body,created_at').eq('organization_id', org).eq('type', 'systeem').like('body', 'Na % maanden nog in dienst%'),
         sb.from('video_invites').select('application_id').eq('organization_id', org).not('uploaded_at', 'is', null)
       ]).then(function (r) { S.videos = {}; (r[5].data || []).forEach(function (x) { S.videos[x.application_id] = true; }); (r[0].data || []).forEach(function (v) { v.opgezegd_per = v.pakket_stop; if (v.pakket_start) v.start_date = v.pakket_start; }); return { vacancies: r[0].data || [], apps: r[1].data || [], stats: r[2].data || [], budget: r[3].data || [], retention: r[4].data || [] }; });
     },
     video: function (a) {
       return sb.from('video_invites').select('token,video_path,mode,video_seconds').eq('application_id', a.id).not('uploaded_at', 'is', null).maybeSingle().then(function (r) {
         var x = r.data; if (!x || !x.video_path) return null;
-        return sb.storage.from('videos').createSignedUrl(x.video_path, 3600).then(function (u) {
-          sb.rpc('video_viewed', { t: x.token }).then(function () {}, function () {});
-          return u.data ? { url: u.data.signedUrl, mode: x.mode, secs: x.video_seconds } : null;
+        var single = /\.[a-z0-9]{3,4}$/i.test(x.video_path);
+        var paths = single ? Promise.resolve([x.video_path]) : sb.storage.from('videos').list(x.video_path, { sortBy: { column: 'name', order: 'asc' } }).then(function (l) { return (l.data || []).map(function (f) { return x.video_path + '/' + f.name; }); });
+        return paths.then(function (ps) {
+          if (!ps.length) return null;
+          return sb.storage.from('videos').createSignedUrls(ps, 3600).then(function (u) {
+            sb.rpc('video_viewed', { t: x.token }).then(function () {}, function () {});
+            var clips = (u.data || []).filter(function (c) { return c.signedUrl; }).map(function (c) { var m = /q(\d+)\.[a-z0-9]+$/i.exec(c.path || ''); return { url: c.signedUrl, n: m ? +m[1] : 0 }; });
+            return clips.length ? { clips: clips, mode: x.mode, secs: x.video_seconds } : null;
+          });
         });
       });
     },
@@ -616,7 +630,7 @@
         '<div class="row">' + (c.phone ? '<a class="btn btn--green" href="tel:' + esc(c.phone) + '" data-action="called" data-id="' + a.id + '">' + I.phone + 'Bel</a><a class="btn" style="background:#25d366" href="https://wa.me/' + intlPhone(c.phone) + '" target="_blank" rel="noopener" data-action="called" data-id="' + a.id + '">' + I.wa + 'WhatsApp</a>' : '') +
           (c.email ? '<a class="btn btn--ghost" href="mailto:' + esc(c.email) + '">' + I.mail + 'Mail</a>' : '') + '</div>' +
         (a.first_contact_at && !(a.answers || {}).recruitee_id ? '<p class="hint">Eerste contact na ' + dur(Math.max(0, (new Date(a.first_contact_at) - new Date(a.created_at)) / 36e5)) + '.</p>' : '') +
-        (S.vid ? '<div class="card vid"><p class="card__label">' + (S.vid.mode === 'klus' ? 'Video van zijn werk' : 'Video-profiel') + '</p><video src="' + esc(S.vid.url) + '" controls playsinline preload="metadata"></video></div>' : '') +
+        (S.vid ? '<div class="card vid"><p class="card__label">' + (S.vid.mode === 'klus' ? 'Video van zijn werk' : 'Video-interview') + '</p><video id="vidplayer" controls playsinline preload="metadata"></video><p class="vid__q" id="vidq"></p></div>' : '') +
         (S.profile && S.profile.role === 'yd_admin' && !S.vid ? '<p><button class="btn btn--ghost btn--sm" data-action="vidlink">Videolink kopiëren</button></p>' : '') +
         decide + (retDue(a) ? retCard(a, retDue(a)) : '') + (S.inviting ? invitePicker(a) : '') +
         (match(a).of ? '<div class="card"><p class="card__label">Harde eisen</p><ul class="must">' + match(a).items.map(function (i) { return '<li class="' + (i.ok ? 'ok' : 'no') + '">' + esc(i.label) + '</li>'; }).join('') + '</ul></div>' : '') +
@@ -857,7 +871,7 @@
       r === 'cockpit' ? viewCockpit() : r === 'monteurs' ? viewTalent() : r === 'pool' ? viewPool() : r === 'plaatsingen' ? viewPlacements() : viewToday();
     app.innerHTML = shell(body) + (S.open ? drawer() : '') + (modal === 'buy' ? modalBuy() : modal === 'wiz' ? modalWizard() : modal === 'claim' ? modalClaim() : modal === 'decide' ? modalDecide() : modal === 'notif' ? panelNotif() : modal === 'me' ? panelMe() : modal === 'talent' ? modalTalent() : '') + (S.tour != null ? tourCard() : '');
     document.body.classList.toggle('is-report', r === 'rapport');
-    bindDnD();
+    bindDnD(); bindVideo();
   }
   function openApp(id) {
     S.open = id; S.events = []; S.inviting = false; S.slot = 0; S.vid = null;
@@ -909,7 +923,7 @@
       e.stopPropagation();
       var ra = S.apps.find(function (x) { return x.id === t.dataset.id; }); if (!ra) return;
       var body = 'Na ' + t.dataset.m + ' maanden nog in dienst: ' + t.dataset.v;
-      return api.addEvent(ra, 'retentie', body).then(function () {
+      return api.addEvent(ra, 'systeem', body).then(function () {
         (S.retention = S.retention || []).push({ application_id: ra.id, body: body, created_at: new Date().toISOString() });
         toast(t.dataset.v === 'ja' ? 'Mooi. Genoteerd.' : 'Genoteerd. Dank voor je eerlijkheid.');
         if (S.open === ra.id) return api.events(ra).then(function (ev) { S.events = ev; render(); });
