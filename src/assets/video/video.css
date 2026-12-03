@@ -36,7 +36,7 @@ p{margin:0}
 .prog span{flex:1;height:5px;border-radius:5px;background:rgba(255,255,255,.3);overflow:hidden}
 .prog span i{display:block;height:100%;width:0;background:var(--gold)}
 .count{position:absolute;inset:0;display:grid;place-items:center;font-size:120px;font-weight:800;text-shadow:0 4px 30px rgba(0,0,0,.5)}
-.ctrl{position:relative;margin-top:auto;padding:16px 16px calc(20px + var(--safe-b));display:flex;gap:10px;justify-content:center;align-items:center}
+.ctrl{position:relative;margin-top:auto;padding:16px 16px calc(36px + var(--safe-b));display:flex;gap:10px;justify-content:center;align-items:center}
 .ctrl .btn{width:auto;flex:1;max-width:220px}
 .rec{width:78px;height:78px;border-radius:50%;border:5px solid #fff;background:var(--red);flex:none;cursor:pointer}
 .rec--stop{background:transparent;position:relative}
@@ -50,3 +50,4 @@ p{margin:0}
 .done{text-align:center;margin:auto 0;display:grid;gap:14px}
 .done .big{font-size:64px}
 .err{background:#fff0f0;border-radius:14px;padding:12px 14px;font-weight:700;color:#a11}
+@media (orientation:landscape){.stage video{object-fit:contain}.prompt,.prog{width:min(560px,calc(100% - 28px));margin-left:auto;margin-right:auto}}

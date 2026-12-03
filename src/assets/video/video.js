@@ -50,7 +50,8 @@
     var m = MODES[S.mode];
     S.mime = pickMime();
     if (S.mime === null || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return viewBrief(), toastErr('Je browser kan hier niet filmen. Kies een video uit je galerij.');
-    navigator.mediaDevices.getUserMedia({ video: { facingMode: m.facing, width: { ideal: 720 }, height: { ideal: 1280 } }, audio: true }).then(function (st) {
+    var land = window.innerWidth > window.innerHeight;
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: m.facing, width: { ideal: land ? 1280 : 720 }, height: { ideal: land ? 720 : 1280 } }, audio: true }).then(function (st) {
       S.stream = st;
       v.insertAdjacentHTML('beforeend', '<div class="stage" id="stage"><video id="live" playsinline muted autoplay class="' + (m.facing === 'user' ? 'mirror' : '') + '"></video>' +
         '<div class="prog">' + m.qs.map(function () { return '<span><i></i></span>'; }).join('') + '</div>' +
