@@ -401,3 +401,13 @@ button.demo-flag{border:0;cursor:pointer}
 .gtag{flex:none;font-size:12px;font-weight:800;border-radius:999px;padding:6px 10px;background:var(--bg);white-space:nowrap}
 .gtag--bevestigd{background:#e9f9f4;color:var(--green-d)}
 .gtag--ander_moment,.gtag--afgezegd{background:#fdecec;color:#b42318}
+/* berichten */
+.berichten .tchat{max-height:340px}
+.berichten .tmsg{white-space:pre-wrap}
+.berichten .tmsg b{display:block;font-size:13px;margin-bottom:4px}
+.tmsg--fout{outline:2px solid #f3c9ca}
+.berichten .chip svg{width:14px;height:14px;vertical-align:-2px}
+.sjablonen{margin-top:10px}
+.chip--sm{padding:6px 11px;font-size:13px}
+.berichten .plan__in{margin-top:10px}
+.berichten textarea{margin-top:10px;min-height:110px}
