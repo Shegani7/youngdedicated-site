@@ -1,7 +1,7 @@
 ---
 layout: "seo.njk"
 title: "Servicemonteur werven? Hier kiest de monteur | YoungDedicated"
-description: "Servicemonteur of servicetechnicus werven zonder maanden te wachten. Binnen 5 werkdagen live, monteurs reageren met video en jij spreekt alleen wie bij jou wil. Vanaf €99 per maand."
+description: "Servicemonteur of servicetechnicus werven zonder maanden te wachten. Binnen 5 werkdagen live, monteurs reageren met video en jij spreekt alleen wie bij jou wil. Vanaf €249 per maand."
 permalink: "/servicemonteur-werven/"
 heroImg: "/wp-content/uploads/2024/12/actiefoto-servicetechnicus-xibeo-youngdedicated-3.jpg"
 eyebrow: "Servicemonteur werven"
@@ -16,11 +16,11 @@ sections:
   - eyebrow: "Zo vullen we je servicestoel"
     h2: "Van lege bus tot handtekening"
     cards:
-      - ["Binnen 5 werkdagen live", "Een kick-off van een half uur. Daarna staat je werkgeverspagina live, in jouw kleuren, met het salaris en een dag uit het leven."]
+      - ["Binnen 5 werkdagen live", "Jij vult in wie je zoekt. Binnen 5 werkdagen staat je werkgeverspagina live, in jouw kleuren, met het salaris en een dag uit het leven."]
       - ["Bereik waar hij kijkt", "Je vacature verschijnt op Instagram en Facebook bij servicemonteurs in jouw regio. Ook bij wie niet zoekt maar wel openstaat voor iets beters. Gekoppeld met vacaturesites."]
       - ["Reageren met video", "Monteurs laten met een korte video zien wie ze zijn. Jij ziet meer dan een cv en weet sneller of het klikt."]
       - ["Opvolging binnen een uur", "Elke monteur krijgt direct antwoord. Niemand haakt af omdat het stil blijft."]
-      - ["Voorselectie via WhatsApp", "Bij Voorgeselecteerd stelt WhatsApp de eerste vragen. Wie past, bellen wij binnen een uur tijdens kantooruren."]
+      - ["Voorselectie via WhatsApp", "Kies je voor voorselectie, dan stelt WhatsApp de eerste vragen. Jij spreekt alleen wie past."]
       - ["Jij neemt zelf aan", "Je neemt de monteur zelf in dienst. Geen uitzendconstructie, geen marge op zijn uren."]
   - eyebrow: "Bewijs"
     dark: true
@@ -34,8 +34,8 @@ sections:
     text:
       - "Installatiebedrijven, klimaat- en koeltechniek, service en onderhoud, beveiliging, liften, kachels en haarden. Bedrijven met 10 tot 50 mensen die een vaste servicemonteur of servicetechnicus zoeken en geen HR-afdeling hebben die er fulltime op zit."
 faq:
-  - ["Wat kost het om een servicemonteur te werven?", "Je kiest per vacature per maand. Gezien kost €99, Kandidaten €499, Voorgeselecteerd €999. Bereik is inbegrepen en na 2 maanden is het maandelijks opzegbaar. Zie <a href=\"/prijzen/\">prijzen</a>."]
-  - ["Hoe snel staat mijn vacature live?", "Binnen 5 werkdagen na de kick-off. Je eerste reacties komen meestal in de eerste week."]
+  - ["Wat kost het om een servicemonteur te werven?", "Gezien kost €249 per maand, Monteurs €1.899 voor 60 dagen met 3 monteurs in 30 dagen, Doorlopend €799 per maand met een jaarcontract. Bereik is inbegrepen. Zie <a href=\"/prijzen/\">prijzen</a>."]
+  - ["Hoe snel staat mijn vacature live?", "Binnen 5 werkdagen na je betaling. Je eerste reacties komen meestal in de eerste week."]
   - ["Is YoungDedicated een uitzendbureau?", "Nee. Jij neemt de monteur zelf in dienst. Wij zorgen dat de juiste monteurs jou kiezen."]
   - ["Werkt dit ook voor ervaren servicetechnici?", "Ja. Juist ervaren mensen zoeken niet actief. Die bereik je alleen waar ze 's avonds kijken, met een verhaal dat klopt."]
 ---

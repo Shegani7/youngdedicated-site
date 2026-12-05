@@ -23,9 +23,9 @@ sections:
     dark: true
     h2: "We doen dit samen"
     text:
-      - "Wij staan binnen 5 werkdagen live en je spreekt in de eerste maand minstens één geschikte monteur. Jij reageert binnen 1 werkdag op een nieuwe kandidaat en biedt een salaris dat past bij de markt. Doen we allebei wat we afspraken en heb je nog niemand gesproken? Dan betaal je de tweede maand niet."
+      - "Wij staan binnen 5 werkdagen live en met Monteurs heb je binnen 30 dagen 3 monteurs die je wilt spreken. Jij belt een nieuwe sollicitant binnen 1 werkdag terug en zet het salaris met bedrag op de pagina. Doen we allebei wat we afspraken en lukt het niet? Dan betaal je de helft."
 faq:
-  - ["Wat verdient een installatiemonteur?", "Dat verschilt per regio, ervaring en cao. In de kick-off kijken we samen naar een salaris dat past bij de markt. Een te laag salaris is de snelste manier om niemand te vinden."]
-  - ["Kan ik ook meerdere monteurs tegelijk werven?", "Ja. Je kiest per vacature een pakket en neemt zoveel mensen aan als je wilt."]
-  - ["Wat als ik zelf geen tijd heb voor gesprekken?", "Kies Voorgeselecteerd of Ontzorgd. Dan doen wij de eerste selectie en plannen we het gesprek in je agenda."]
+  - ["Wat verdient een installatiemonteur?", "Dat verschilt per regio, ervaring en cao. Bij de opdracht geven wij je de range voor een salaris dat past bij de markt. Een te laag salaris is de snelste manier om niemand te vinden."]
+  - ["Kan ik ook meerdere monteurs tegelijk werven?", "Ja. Je kiest per vacature een pakket en neemt zoveel mensen aan als je wilt. Zoek je het hele jaar, dan is Doorlopend voordeliger."]
+  - ["Wat als ik zelf geen tijd heb voor gesprekken?", "Kies voorselectie of tot de handtekening. Dan doen wij de eerste selectie en plannen we het gesprek in je agenda."]
 ---
