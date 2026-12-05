@@ -58,3 +58,23 @@ p{margin:0}
 .story__q{font-weight:800;text-align:center}
 .qs--redo li{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .qs--redo .link{padding:0;flex:none}
+.steps{display:flex;gap:6px;flex-wrap:wrap}
+.steps span{font-size:12px;font-weight:800;padding:5px 10px;border-radius:999px;background:#fff;color:var(--muted)}
+.steps .on{background:var(--ink);color:var(--gold)}
+.steps .ok{background:var(--green);color:#111}
+.plan{list-style:none;padding:0;margin:0;display:grid;gap:10px;counter-reset:p}
+.plan li{background:#fff;border-radius:16px;padding:14px 16px 14px 56px;position:relative}
+.plan li:before{counter-increment:p;content:counter(p);position:absolute;left:14px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:50%;background:var(--gold);display:grid;place-items:center;font-weight:800}
+.plan b{display:block;font-weight:800}
+.plan span{font-size:14px;color:var(--muted);font-weight:600}
+.sk{border:0;padding:0;margin:0;display:grid;gap:8px}
+.sk legend{font-weight:800;font-size:15px;margin-bottom:8px;padding:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:2px solid var(--line);background:#fff;border-radius:999px;padding:10px 14px;font-weight:700;font-size:15px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.other{border:2px solid var(--line);border-radius:14px;padding:12px 14px;font-weight:600;width:100%;background:#fff}
+.skillcard{background:#fff;border-radius:16px;padding:14px 16px;margin:0;display:grid;gap:8px}
+.skillcard dt{font-size:12px;font-weight:800;color:var(--gold);text-transform:uppercase;letter-spacing:.06em}
+.skillcard dd{margin:0;font-weight:700}
+.skillcard .link{justify-self:start;padding:0}
+.card__label{font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:4px 0 -6px}
