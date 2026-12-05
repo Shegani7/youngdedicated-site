@@ -411,3 +411,36 @@ button.demo-flag{border:0;cursor:pointer}
 .chip--sm{padding:6px 11px;font-size:13px}
 .berichten .plan__in{margin-top:10px}
 .berichten textarea{margin-top:10px;min-height:110px}
+/* Vacaturestudio + kanaaladvies */
+.studio input[type=text]{margin:0}
+.studio__err{background:#fdecec;color:#8a1f22;border-radius:var(--r-sm);padding:10px 12px;font-weight:700;margin:0 0 12px}
+.studio--busy{display:flex;align-items:center;gap:16px}
+.studio--busy p{margin:0}
+.spin{width:28px;height:28px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--gold);animation:spin .9s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.studio-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:900px){.studio-grid{grid-template-columns:1fr}}
+.studio-side{display:grid;gap:16px}
+.vprev__t{font-size:26px;line-height:1.15;margin:4px 0 0;letter-spacing:-.01em}
+.vprev__k{font-weight:700;font-size:17px}
+.vprev__tags{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+.vprev__tags span{background:var(--bg);border-radius:999px;padding:6px 12px;font-weight:700;font-size:13px}
+.vprev__h{font-weight:800;margin-top:16px!important}
+.vprev__l{margin:6px 0 0;padding-left:20px;line-height:1.55}
+.fix{border-top:1px solid var(--line);padding-top:10px;margin-top:10px!important;line-height:1.45}
+.fix:first-of-type{border:0;padding-top:0}
+.ka__head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.ka__q{font-size:22px;font-weight:800;margin:0!important;letter-spacing:-.01em}
+.ka__b{margin:0}
+.ka__wrap{overflow-x:auto;margin-top:8px}
+.ka__tbl{min-width:640px}
+.ka__tbl small{font-weight:500}
+.ka-tag{display:inline-block;margin-top:4px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.ka-tag--go{color:#007a5e}
+.ka-off td{color:var(--muted)}
+.ka-tot td{background:var(--bg)}
+.ka__advies{background:var(--ink);color:#fff;border-radius:var(--r-sm);padding:16px 18px;margin-top:14px}
+.ka__advies p{margin:0 0 8px!important;line-height:1.5}
+.ka__advies .hint{color:#c9c7c0}
+.ka__bron{margin-top:12px!important;font-size:13px}
+@media (max-width:640px){.ka__tbl th:nth-child(2),.ka__tbl td:nth-child(2){display:table-cell}}

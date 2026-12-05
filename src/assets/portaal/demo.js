@@ -172,6 +172,31 @@
     nrr: 112
   };
 
-  window.YD_DEMO = { names: { first: first, last: last, cities: cities, sources: sources }, orgs: orgs, vacancies: vacancies, budget: budget, stats: stats, apps: apps, events: events, pool: pool, talent: talent, placements: placements, cockpit: cockpit,
+  /* Kanaaladvies: momentopname van onze meetdata (alle klanten samen, zonder namen). */
+  var kanaal = { kanalen: [
+    { kanaal: 'meta', sollicitanten: 675, aangenomen: 7, vacatures: 3, vacaturedagen: 2288, spend_cents: 1635990, leads: 779, cpl_min: 1404, cpl_max: 12073 },
+    { kanaal: 'indeed', sollicitanten: 86, aangenomen: 2, vacatures: 4, vacaturedagen: 2178 },
+    { kanaal: 'sites', sollicitanten: 110, aangenomen: 0, vacatures: 4, vacaturedagen: 2895 }
+  ] };
+  /* Vacature in 2 minuten: voorbeelduitkomst zoals de AI hem teruggeeft. */
+  function studio(inv) {
+    var f = (inv && (inv.functie || '').trim()) || 'Servicemonteur warmtepompen';
+    return {
+      functie: f, plaats: (inv && inv.plaats) || 'Utrecht', titel: f.charAt(0).toUpperCase() + f.slice(1),
+      kop: 'Jij plant je eigen dag, de bus gaat mee naar huis.',
+      intro: 'Je rijdt vanuit huis naar klanten in de regio. Storing, onderhoud of een nieuwe installatie: jij lost het op. Je weet aan het begin van de dag waar je heen gaat.',
+      taken: ['Onderhoud en storingen bij particulieren', 'Nieuwe installaties opleveren en uitleggen', 'Je dag zelf plannen met de planning op kantoor'],
+      eisen: ['MBO 2 of 3 techniek, of een jaar ervaring', 'Rijbewijs B'],
+      aanbod: ['€3.000 tot €3.600 per maand', 'Bus en gereedschap, ook voor thuis', 'Geen weekenddiensten', 'F-gassen halen kan via ons'],
+      tags: ['€3.000 tot €3.600', 'Bus mee naar huis', 'Geen weekenden', 'Zonder cv solliciteren'],
+      solliciteren: 'Solliciteren kan zonder cv. Laat je gegevens achter en we bellen je snel.',
+      check_origineel: { salaris: true, werk_concreet: true, regio_reistijd: false, werktijden: false, vervoer_gereedschap: true, team: false, lage_drempel: false, groei: false, monteurstaal: false },
+      check_nieuw: { salaris: true, werk_concreet: true, regio_reistijd: true, werktijden: false, vervoer_gereedschap: true, team: false, lage_drempel: true, groei: true, monteurstaal: true },
+      score_voor: 45, score_na: 80,
+      fixpunten: [{ kop: 'Noem je uren', tekst: 'Een monteur wil weten of het 32 of 40 uur is voordat hij reageert.' }, { kop: 'Laat je team zien', tekst: 'Een foto van je collega\'s in de bus zegt meer dan een zin over sfeer.' }]
+    };
+  }
+
+  window.YD_DEMO = { names: { first: first, last: last, cities: cities, sources: sources }, orgs: orgs, vacancies: vacancies, budget: budget, stats: stats, apps: apps, events: events, pool: pool, talent: talent, placements: placements, cockpit: cockpit, kanaal: kanaal, studio: studio,
     profile: { full_name: 'Ransder', role: 'yd_admin', organization_id: null } };
 })();
