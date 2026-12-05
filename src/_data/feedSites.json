@@ -1,14 +1,42 @@
 {
-  "_uitleg": "Eén XML-feed per vacaturesite: /feeds/<slug>.xml. Elke link in de feed krijgt utm_source=<slug>, zo landt de sollicitatie met de juiste bron in het eigen systeem. Nieuwe site = regel toevoegen.",
+  "_uitleg": "Eén XML-feed per vacaturesite: /feeds/<slug>.xml. Elke link krijgt utm_source=<slug>, zo landt de sollicitatie met de juiste bron in het eigen systeem. Geen medium standaard: een site met opKeuze=true (Indeed) krijgt een vacature alleen als die site in jobs.json bij 'kanalen' staat. Staat 'kanalen' bij een vacature, dan gaat hij alleen naar die sites.",
   "sites": [
-    { "slug": "indeed", "naam": "Indeed" },
-    { "slug": "jooble", "naam": "Jooble" },
-    { "slug": "adzuna", "naam": "Adzuna" },
-    { "slug": "careerjet", "naam": "Careerjet" },
-    { "slug": "talent", "naam": "Talent.com" },
-    { "slug": "jobrapido", "naam": "Jobrapido" },
-    { "slug": "werkzoeken", "naam": "Werkzoeken.nl" },
-    { "slug": "nationalevacaturebank", "naam": "Nationale Vacaturebank" },
-    { "slug": "algemeen", "naam": "Overige vacaturesites" }
+    {
+      "slug": "indeed",
+      "naam": "Indeed",
+      "opKeuze": true
+    },
+    {
+      "slug": "jooble",
+      "naam": "Jooble"
+    },
+    {
+      "slug": "adzuna",
+      "naam": "Adzuna"
+    },
+    {
+      "slug": "careerjet",
+      "naam": "Careerjet"
+    },
+    {
+      "slug": "talent",
+      "naam": "Talent.com"
+    },
+    {
+      "slug": "jobrapido",
+      "naam": "Jobrapido"
+    },
+    {
+      "slug": "werkzoeken",
+      "naam": "Werkzoeken.nl"
+    },
+    {
+      "slug": "nationalevacaturebank",
+      "naam": "Nationale Vacaturebank"
+    },
+    {
+      "slug": "algemeen",
+      "naam": "Overige vacaturesites"
+    }
   ]
 }
