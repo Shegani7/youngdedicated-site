@@ -32,6 +32,8 @@
     "title": job.title,
     "description": job.description,
     "datePosted": job.datePosted,
+    "validThrough": job.validThrough,
+    "identifier": ({ "@type": "PropertyValue", "name": job.org, "value": job.ref } if job.ref else undefined),
     "employmentType": job.employmentType,
     "directApply": true,
     "url": site + page.url,
