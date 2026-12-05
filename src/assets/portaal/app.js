@@ -297,7 +297,7 @@
       '<div class="grid grid-3">' +
         '<div class="card card--dark"><p class="card__label">Bel vandaag</p><p class="big">' + fresh.length + ' <small>nieuw</small></p>' +
           (selYD ? '<p class="muted">Selectie uitbesteed. YoungDedicated belt iedereen binnen 24 uur en zet geschikte mensen klaar voor jou.</p>' : '<p class="muted">Bel binnen 24 uur. Dan is de sollicitant nog warm.</p>') +
-          (late.length && !selYD ? '<p style="margin-top:14px"><a class="btn btn--gold btn--sm" href="mailto:team@youngdedicated.nl?subject=' + encodeURIComponent('Overstappen naar Voorgeselecteerd') + '">Geen tijd? Wij selecteren voor</a></p>' : '') + '</div>' +
+          (late.length && !selYD ? '<p style="margin-top:14px"><a class="btn btn--gold btn--sm" href="mailto:team@youngdedicated.nl?subject=' + encodeURIComponent('Voorselectie erbij') + '">Geen tijd? Wij selecteren voor</a></p>' : '') + '</div>' +
         '<div class="card"><p class="card__label">Campagne</p><p class="big">' + eur(m.cpa) + ' <small>per sollicitant</small></p>' +
           '<div class="bar-legend"><span>Bereik inbegrepen</span><span>' + m.apps + ' sollicitanten</span></div></div>' +
         (vA ? afspraakMini(vA) : '<div class="card"><p class="card__label">Doel</p><p class="big">' + m.qual + ' <small>van ' + target + ' geschikt</small></p>' +
@@ -525,9 +525,9 @@
       '<div class="row"><button class="btn btn--ghost btn--sm" data-action="tour-end">Overslaan</button><button class="btn btn--gold btn--sm" data-action="tour-next">' + (i === TOUR.length - 1 ? 'Aan de slag' : 'Volgende') + '</button></div></div>';
   }
   var PLANS = [
-    { key: 'basis', name: 'Kandidaten', price: 49900, unit: 'p/m', note: 'Reacties met video, jij kiest en belt. Met de afspraak' },
-    { key: 'versneld', name: 'Voorgeselecteerd', price: 99900, unit: 'p/m', note: 'Voorselectie via WhatsApp, wij bellen binnen een uur (kantooruren), gesprek in je agenda' },
-    { key: 'moeilijk', name: 'Ontzorgd', price: 99900, unit: 'p/m', note: 'Wij doen alles tot de handtekening. Daarna €400 p/m zolang hij blijft, max. 12 maanden' }
+    { key: 'gezien', name: 'Gezien', price: 24900, unit: 'p/m', note: 'Zichtbaar in je regio, geen kandidaten beloofd. Minimaal 2 maanden' },
+    { key: 'monteurs', name: 'Monteurs', price: 189900, unit: 'voor 60 dagen', note: 'Binnen 30 dagen 3 monteurs die je wilt spreken, anders de helft terug' },
+    { key: 'doorlopend', name: 'Doorlopend', price: 79900, unit: 'p/m', note: 'Het hele jaar zichtbaar, elke maand monteurs. Jaarcontract' }
   ];
   function planOf(key) { return PLANS.find(function (x) { return x.key === key; }) || PLANS[0]; }
   function modalWizard() {
@@ -537,12 +537,12 @@
     if (step === 2) h += '<h2>Welk pakket past bij de functie?</h2><div class="packs">' +
       PLANS.map(function (pl) { return '<button class="pack" data-action="wset" data-k="plan" data-v="' + pl.key + '" aria-pressed="' + (w.plan === pl.key) + '"><span><b>' + pl.name + '</b><small>' + pl.note + '</small></span><span>' + eur(pl.price) + ' ' + pl.unit + '</span></button>'; }).join('') + '</div>' +
       '<div class="money-row"><span>Pagina, campagnes, vacaturesites, systeem, opvolging, dashboard</span><b>inbegrepen</b></div><div class="money-row"><span>Bereik</span><b>inbegrepen</b></div>' +
-      '<p class="hint">Per maand: eerste 2 maanden vast, daarna maandelijks opzegbaar. Per jaar: 10% korting. Ontzorgd loopt per maand tot de handtekening, daarna €400 p/m zolang de monteur blijft (max. 12 maanden). Met de afspraak.</p>';
+      '<p class="hint">Geen tijd om te bellen? Wij selecteren voor (+€399, bij Doorlopend +€199 p/m) of regelen het tot de handtekening (+€1.050, bij Doorlopend +€495 p/m). Geen kosten per aanname.</p>';
     if (step === 3) {
       var once = w.beeld ? PRICE.beeld : 0;
       h += '<h2>Wat mogen wij nog doen?</h2><div class="packs">' +
         '<button class="pack" data-action="wset" data-k="beeld" aria-pressed="' + !!w.beeld + '"><span><b>Foto en video door ons</b><small>Anders gebruiken we jullie eigen beeld</small></span><span>+ ' + eur(PRICE.beeld) + '</span></button></div>' +
-        '<div class="money-row"><span>' + 'Per maand, per vacature' + '</span><b>' + eur(planOf(w.plan).price) + '</b></div>' + (once ? '<div class="money-row"><span>Eenmalig</span><b>' + eur(once) + '</b></div>' : '') +
+        '<div class="money-row"><span>' + (w.plan === 'monteurs' ? 'Per vacature, 60 dagen' : 'Per maand, per vacature') + '</span><b>' + eur(planOf(w.plan).price) + '</b></div>' + (once ? '<div class="money-row"><span>Eenmalig</span><b>' + eur(once) + '</b></div>' : '') +
         '<p class="hint">Inclusief vacaturepagina, campagnes, portaal, opvolging en koppeling met vacaturesites. Bedragen excl. btw. Je krijgt een factuur met betaallink.</p>';
     }
     h += '<div class="row" style="margin-top:16px">' + (step > 1 ? '<button class="btn btn--ghost" data-action="wback">Terug</button>' : '') +
@@ -743,8 +743,12 @@
   var PAKKETTEN = {
     basis: { key: 'basis', name: 'Kandidaten', price: 49900, note: 'Reacties met video, jij kiest', early: false },
     versneld: { key: 'versneld', name: 'Voorgeselecteerd', price: 99900, note: 'Wij selecteren voor en plannen het gesprek', early: true },
-    moeilijk: { key: 'moeilijk', name: 'Ontzorgd', price: 99900, note: 'Wij doen alles tot de handtekening, daarna €400 p/m zolang hij blijft', early: true }
+    moeilijk: { key: 'moeilijk', name: 'Ontzorgd', price: 99900, note: 'Wij doen alles tot de handtekening', early: true },
+    gezien: { key: 'gezien', name: 'Gezien', price: 24900, note: 'Zichtbaar in je regio', early: false },
+    monteurs: { key: 'monteurs', name: 'Monteurs', price: 189900, per: 'voor 60 dagen', note: '3 monteurs in 30 dagen', early: false },
+    doorlopend: { key: 'doorlopend', name: 'Doorlopend', price: 79900, note: 'Het hele jaar, elke maand monteurs', early: true }
   };
+  var NIEUW = ['gezien', 'monteurs', 'doorlopend'];
   var EARLY_H = 48;
   function pakketOf(v) { return v && v.pakket ? PAKKETTEN[v.pakket] : null; }
   function activePakket() {
@@ -788,13 +792,13 @@
       (demo ? '<label class="hint tswitch"><input type="checkbox" data-action="nopack"' + (S.noPack ? ' checked' : '') + '> Bekijk zonder pakket</label>' : '') + '</div>';
     h += pk
       ? '<div class="card card--dark tband"><div><p class="card__label">Pakket ' + pk.name + ' loopt</p><p>Solliciteer bij monteurs die je aanspreken. Zegt de monteur ja, dan zie je het nummer en plan je een gesprek.' + (pk.early ? ' Nieuwe monteurs zie je ' + EARLY_H + ' uur eerder dan bij Kandidaten.' : '') + '</p></div></div>'
-      : '<div class="card tband tband--lock"><div><p class="card__label">Geen pakket actief</p><p>' + (all.length ? all.length + ' monteurs zoeken nu werk. ' : 'Monteurs zoeken nu werk. ') + 'Hun profielen en video\'s zie je vanaf Gezien (&euro;99 p/m). Dan sta je zichtbaar in de pool. Zelf monteurs benaderen kan vanaf Kandidaten.</p></div><a class="btn btn--gold btn--sm" href="#/vacatures">Start een pakket</a></div>';
+      : '<div class="card tband tband--lock"><div><p class="card__label">Geen pakket actief</p><p>' + (all.length ? all.length + ' monteurs zoeken nu werk. ' : 'Monteurs zoeken nu werk. ') + 'Hun profielen en video\'s zie je vanaf Gezien (&euro;249 p/m). Dan sta je zichtbaar in de pool. Zelf monteurs benaderen kan vanaf Monteurs.</p></div><a class="btn btn--gold btn--sm" href="#/vacatures">Start een pakket</a></div>';
     if (!pk) return h + '<div class="tgrid">' + [0, 1, 2].map(function () { return '<div class="card tcard tcard--wait"><div class="tvid"><span class="tvid__ini">?</span></div><p class="vac__title">Monteur</p><p class="hint">Zichtbaar met een pakket.</p></div>'; }).join('') + '</div>';
     h += '<div class="chips">' + kinds.map(function (k) { return '<button class="chip" data-action="tkind" data-id="' + k + '" aria-pressed="' + (S.tKind === k) + '">' + (k === 'all' ? 'Alle monteurs' : k) + '<span class="n">' + all.filter(function (t) { return k === 'all' || t.kind === k; }).length + '</span></button>'; }).join('') +
       '<button class="chip" data-action="tkind" data-id="gekozen" aria-pressed="' + (S.tKind === 'gekozen') + '">Gesolliciteerd<span class="n">' + nPicked + '</span></button></div>';
     h += '<div class="tgrid">' + list.map(function (t) {
       var fresh = tHours(t) < EARLY_H, vis = tVisible(t, pk);
-      if (!vis) return '<div class="card tcard tcard--wait"><div class="tvid"><span class="tvid__ini">?</span></div><p class="vac__title">' + esc(t.role) + '</p><p class="hint">' + esc(t.city) + '. Nieuw profiel, zichtbaar over ' + Math.ceil(EARLY_H - tHours(t)) + ' uur.</p><p class="hint"><b>Voorgeselecteerd en Ontzorgd zien dit nu al.</b></p></div>';
+      if (!vis) return '<div class="card tcard tcard--wait"><div class="tvid"><span class="tvid__ini">?</span></div><p class="vac__title">' + esc(t.role) + '</p><p class="hint">' + esc(t.city) + '. Nieuw profiel, zichtbaar over ' + Math.ceil(EARLY_H - tHours(t)) + ' uur.</p><p class="hint"><b>Met voorselectie of Doorlopend zie je dit nu al.</b></p></div>';
       return '<div class="card tcard" role="button" tabindex="0" data-action="topen" data-id="' + t.id + '">' + videoTile(t) +
         '<div class="row tcard__top"><p class="vac__title">' + esc(tName(t)) + '</p>' + (tStat(t) ? tPill(t) : fresh ? '<span class="pill tpill--new">Nieuw</span>' : '') + '</div>' +
         '<p class="hint tcard__role">' + esc(t.role) + '</p><p class="hint">' + esc(t.city) + ' · ' + t.km + ' km · ' + t.years + ' jaar ervaring · ' + esc(t.available.toLowerCase()) + '</p>' +
@@ -858,10 +862,10 @@
     var start = v.start_date || new Date().toISOString(), minTo = addMonths(start, 2), canStop = Date.now() >= minTo.getTime();
     var stopAt = stopDate(v);
     var h = '<div class="card section"><div class="row" style="justify-content:space-between"><p class="card__label" style="margin:0">Pakket</p>' + (v.opgezegd_per ? '<span class="pill pill--gepauzeerd">Opgezegd</span>' : '<span class="pill pill--live">Loopt</span>') + '</div>' +
-      '<p class="big" style="margin-top:8px">' + pk.name + ' <small>' + eur(pk.price) + ' per maand, alles inbegrepen</small></p>' +
+      '<p class="big" style="margin-top:8px">' + pk.name + ' <small>' + eur(pk.price) + ' ' + (pk.per || 'per maand') + ', bereik inbegrepen</small></p>' +
       '<div class="money-row"><span>Gestart</span><b>' + dday(start) + '</b></div><div class="money-row"><span>Minimaal tot</span><b>' + dday(minTo) + '</b></div>' +
       (v.opgezegd_per ? '<div class="money-row"><span>Stopt op</span><b>' + dday(v.opgezegd_per) + '</b></div><p><button class="btn btn--ghost btn--sm" data-action="pkundo" data-id="' + v.id + '">Toch doorgaan</button></p>'
-        : ('<p class="hint">Wijzig je pakket per volgende maand' + (v.pakket_next && v.pakket_next !== v.pakket ? ' (gepland: ' + PAKKETTEN[v.pakket_next].name + ')' : '') + ':</p><div class="row">' + Object.keys(PAKKETTEN).map(function (k) { return '<button class="chip" data-action="pkset" data-id="' + v.id + '" data-v="' + k + '" aria-pressed="' + ((v.pakket_next || v.pakket) === k) + '">' + PAKKETTEN[k].name + ' · ' + eur(PAKKETTEN[k].price) + '</button>'; }).join('') + '</div>') +
+        : ('<p class="hint">Wijzig je pakket per volgende maand' + (v.pakket_next && v.pakket_next !== v.pakket ? ' (gepland: ' + PAKKETTEN[v.pakket_next].name + ')' : '') + ':</p><div class="row">' + NIEUW.map(function (k) { return '<button class="chip" data-action="pkset" data-id="' + v.id + '" data-v="' + k + '" aria-pressed="' + ((v.pakket_next || v.pakket) === k) + '">' + PAKKETTEN[k].name + ' · ' + eur(PAKKETTEN[k].price) + '</button>'; }).join('') + '</div>') +
           '<p class="hint">Stoel gevuld? Zeg op met één knop. ' + (canStop ? 'Je pakket stopt dan op ' + dday(stopAt) + '.' : 'Dat kan per ' + dday(minTo) + ', na de eerste 2 maanden.') + '</p><p><button class="btn btn--red btn--sm" data-action="pkstop" data-id="' + v.id + '">Opzeggen</button></p>') +
       '</div>';
     return h;
@@ -984,7 +988,7 @@
       return api.buy(t.dataset.vac, cents).then(function () { modal = null; render(); toast('Besteld: ' + eur(cents) + '. De betaallink komt per mail.'); }).catch(function () { toast('Bestellen mislukt. Mail team@youngdedicated.nl.'); });
     }
     if (act === 'tores') { S.vacFilter = t.dataset.id; location.hash = '#/resultaten'; return; }
-    if (act === 'newvac') { S.wiz = { step: 1, title: '', location: '', plan: 'basis', selection: false, beeld: false }; modal = 'wiz'; return render(); }
+    if (act === 'newvac') { S.wiz = { step: 1, title: '', location: '', plan: 'monteurs', selection: false, beeld: false }; modal = 'wiz'; return render(); }
     if (act === 'wset') { if (t.dataset.v) S.wiz[t.dataset.k] = t.dataset.v; else S.wiz[t.dataset.k] = !S.wiz[t.dataset.k]; return render(); }
     if (act === 'wback') { S.wiz.step--; return render(); }
     if (act === 'wnext') {
