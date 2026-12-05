@@ -1,0 +1,40 @@
+---
+pagination:
+  data: feedSites.sites
+  size: 1
+  alias: fs
+permalink: "/feeds/{{ fs.slug }}.xml"
+eleventyExcludeFromCollections: true
+---
+{%- set site = "https://www.youngdedicated.nl" -%}
+<?xml version="1.0" encoding="UTF-8"?>
+<source>
+  <publisher>YoungDedicated</publisher>
+  <publisherurl>{{ site }}/</publisherurl>
+  <lastBuildDate>{{ "" | feedDate }}</lastBuildDate>
+{%- for url, job in jobs %}{% if job.feed %}
+  {%- set link = site + url + "?utm_source=" + fs.slug + "&utm_medium=vacaturesite&utm_campaign=feed" %}
+  <job>
+    <title><![CDATA[{{ job.title | safe }}]]></title>
+    <date><![CDATA[{{ job.datePosted }}]]></date>
+    <expirationdate><![CDATA[{{ job.validThrough }}]]></expirationdate>
+    <referencenumber><![CDATA[{{ job.ref }}]]></referencenumber>
+    <url><![CDATA[{{ link | safe }}]]></url>
+    <company><![CDATA[{{ job.org | safe }}]]></company>
+    <city><![CDATA[{{ job.locality }}]]></city>
+    <state><![CDATA[{{ job.region }}]]></state>
+    <country><![CDATA[NL]]></country>
+    <postalcode><![CDATA[{{ job.postal }}]]></postalcode>
+    <streetaddress><![CDATA[{{ job.street }}]]></streetaddress>
+    <description><![CDATA[{{ job.description | safe }}]]></description>
+    <salary><![CDATA[€ {{ job.salaryMin }}{% if job.salaryMax != job.salaryMin %} - € {{ job.salaryMax }}{% endif %} per {{ "maand" if job.unit == "MONTH" else "uur" }}]]></salary>
+    <salary_min><![CDATA[{{ job.salaryMin }}]]></salary_min>
+    <salary_max><![CDATA[{{ job.salaryMax }}]]></salary_max>
+    <salary_currency><![CDATA[EUR]]></salary_currency>
+    <jobtype><![CDATA[{{ job.employmentType | join(", ") | lower | replace("_", "-") }}]]></jobtype>
+    <category><![CDATA[{{ job.category }}]]></category>
+    <logo><![CDATA[{{ site + job.orgLogo }}]]></logo>
+    <language><![CDATA[nl]]></language>
+  </job>
+{%- endif %}{% endfor %}
+</source>

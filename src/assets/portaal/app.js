@@ -625,7 +625,7 @@
       : '<div class="card" style="text-align:center"><b>' + (a.stage === 'aangenomen' ? 'Aangenomen. Gefeliciteerd!' : 'Afgewezen') + '</b><p><button class="btn btn--ghost btn--sm" data-action="stage" data-stage="gebeld">Terugzetten</button></p></div>';
     var SKK = ['Vakgebied', 'Kan ik', 'Certificaten', 'Ervaring', 'Rijbewijs'], SKL = { 'Vakgebied': 'Vak', 'Kan ik': 'Goed in', 'Certificaten': 'Papieren', 'Ervaring': 'Ervaring', 'Rijbewijs': 'Rijbewijs' };
     var skill = SKK.filter(function (k) { return (a.answers || {})[k]; }).map(function (k) { return '<dt>' + SKL[k] + '</dt><dd>' + esc(a.answers[k]) + '</dd>'; }).join('');
-    var qa = Object.keys(a.answers || {}).filter(function (k) { return SKK.indexOf(k) < 0 && k !== 'recruitee_id'; }).map(function (k) { return '<dt>' + esc(k) + '</dt><dd>' + esc(a.answers[k]) + '</dd>'; }).join('');
+    var qa = Object.keys(a.answers || {}).filter(function (k) { return SKK.indexOf(k) < 0 && k !== 'recruitee_id' && k.charAt(0) !== '_'; }).map(function (k) { return '<dt>' + esc(k) + '</dt><dd>' + esc(a.answers[k]) + '</dd>'; }).join('');
     var tl = S.events.slice().reverse().map(function (e) {
       var txt = e.type === 'fase' ? 'Van ' + (STAGE_LABEL[e.from_stage] || e.from_stage) + ' naar <b>' + (STAGE_LABEL[e.to_stage] || e.to_stage) + '</b>' : esc(e.body || '');
       return '<li>' + txt + '<small>' + esc(e.actor_name || '') + ' · ' + fdate(e.created_at) + '</small></li>';
