@@ -341,6 +341,23 @@
     return h;
   }
 
+  /* Kosten per kanaal (5 dec 2026): elk ingezet medium met wat het kostte en wat het opleverde. Bron: campaign_stats_daily.channel + applications.source. */
+  var KANAAL = { meta: ['Instagram en Facebook', /facebook|instagram/i], indeed: ['Indeed', /indeed/i], google: ['Google Ads', /google ads/i], linkedin: ['LinkedIn', /linkedin/i], tiktok: ['TikTok', /tiktok/i] };
+  function costCard(vacId) {
+    var st = S.stats.filter(function (s) { return s.vacancy_id === vacId; }), ap = S.apps.filter(function (a) { return a.vacancy_id === vacId; });
+    var by = {}; st.forEach(function (s) { var k = s.channel || 'meta'; var d = by[k] || (by[k] = { spend: 0, clicks: 0 }); d.spend += s.spend_cents || 0; d.clicks += s.clicks || 0; });
+    var keys = Object.keys(by).filter(function (k) { return by[k].spend > 0; });
+    if (!keys.length) return '';
+    var tot = 0;
+    var rows = keys.map(function (k) {
+      var lab = KANAAL[k] || [k.charAt(0).toUpperCase() + k.slice(1), new RegExp(k, 'i')];
+      var n = ap.filter(function (a) { return lab[1].test(a.source || ''); }).length;
+      tot += by[k].spend;
+      return '<tr><td><b>' + esc(lab[0]) + '</b></td><td class="r">' + eur(by[k].spend) + '</td><td class="r">' + num(by[k].clicks) + '</td><td class="r">' + n + '</td><td class="r">' + (n ? eur(Math.round(by[k].spend / n)) : '–') + '</td></tr>';
+    }).join('');
+    return '<div class="card section"><p class="card__label">Wat elk medium kostte</p><p class="hint" style="margin:-4px 0 12px">Per medium precies wat er is uitgegeven en wat het opleverde. We starten elk medium met een testtranche en schalen alleen op als er goede sollicitanten uit komen.</p><table class="tbl"><thead><tr><th>Medium</th><th class="r">Kosten</th><th class="r">Klikken</th><th class="r">Sollicitanten</th><th class="r">Per sollicitant</th></tr></thead><tbody>' + rows +
+      (keys.length > 1 ? '<tr><td><b>Totaal</b></td><td class="r"><b>' + eur(tot) + '</b></td><td></td><td></td><td></td></tr>' : '') + '</tbody></table></div>';
+  }
   function chartMonthly(vacId) {
     var ds = S.stats.filter(function (s) { return vacId === 'all' || s.vacancy_id === vacId; }).map(function (s) { return s.date; }).sort();
     return ds.length > 1 && (new Date(ds[ds.length - 1]) - new Date(ds[0])) / 864e5 > 62;
@@ -429,6 +446,7 @@
     h += '<div class="card"><ol class="stepper">' + steps.map(function (st, i) { var cur = !st.done && (i === 0 || steps[i - 1].done); return '<li class="' + (st.done ? 'done' : cur ? 'cur' : '') + '"><span>' + (st.done ? '&#10003;' : i + 1) + '</span>' + st.label + '</li>'; }).join('') + '</ol>' +
       journeyHint(v, steps) + '</div>' + (pakketOf(v) ? pakketCard(v) + afspraakCard(v) : v.status === 'live' ? guarantee(v, m, day) : '');
     h += '<div class="kpis section"><div class="kpi"><span>Sollicitanten</span><b>' + m.apps + '</b></div><div class="kpi"><span>Geschikt</span><b>' + m.qual + '</b></div><div class="kpi"><span>Aangenomen</span><b>' + m.hired + '</b></div><div class="kpi"><span>Besteed</span><b>' + eur(m.spend) + '</b></div><div class="kpi kpi--hl"><span>Per geschikte kandidaat</span><b>' + (m.qual ? eur(m.cpq) : '–') + '</b></div></div>';
+    h += costCard(v.id);
     var ch = v.channels || [];
     if (ch.length) {
       var tot = ch.reduce(function (t, c) { return t + c.clicks; }, 0) || 1;

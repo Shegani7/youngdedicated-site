@@ -1,5 +1,5 @@
 {
-  "_uitleg": "Open vacatures voor Google for Jobs (JobPosting) en de vacaturesite-feeds (/feeds/<site>.xml). Vacature vervuld of gestopt? Haal de regel weg, dan verdwijnt hij uit Google Jobs en uit alle feeds. feed: true = vacature draait op het eigen platform en gaat mee in de feeds (alleen eigen systeem, niet Recruitee-klanten). datePosted bijwerken bij een herstart. validThrough = einddatum looptijd.",
+  "_uitleg": "Open vacatures voor Google for Jobs (JobPosting) en de vacaturesite-feeds (/feeds/<site>.xml). Vacature vervuld of gestopt? Haal de regel weg, dan verdwijnt hij uit Google Jobs en uit alle feeds. feed: true = vacature draait op het eigen platform en gaat mee in de feeds (alleen eigen systeem, niet Recruitee-klanten). datePosted bijwerken bij een herstart. validThrough = einddatum looptijd. kanalen = optionele lijst site-slugs (bv. [\"jooble\",\"indeed\"]); zonder lijst gaat hij naar alle sites behalve opKeuze-sites (Indeed). Geen medium standaard: per vacature kiezen, testtranche eerst.",
   "/vacatures/servicetechnicus-randstad/": {
     "title": "Servicetechnicus",
     "datePosted": "2026-11-17",

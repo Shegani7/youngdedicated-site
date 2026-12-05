@@ -12,7 +12,7 @@ eleventyExcludeFromCollections: true
   <publisher>YoungDedicated</publisher>
   <publisherurl>{{ site }}/</publisherurl>
   <lastBuildDate>{{ "" | feedDate }}</lastBuildDate>
-{%- for url, job in jobs %}{% if job.feed %}
+{%- for url, job in jobs %}{% if job.feed and ((fs.slug in job.kanalen) if job.kanalen else not fs.opKeuze) %}
   {%- set link = site + url + "?utm_source=" + fs.slug + "&utm_medium=vacaturesite&utm_campaign=feed" %}
   <job>
     <title><![CDATA[{{ job.title | safe }}]]></title>
