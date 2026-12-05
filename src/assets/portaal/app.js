@@ -122,6 +122,9 @@
     messages: function (id) { return Promise.resolve(S.chats[id] || []); },
     send: function (id, text) { var m = { from: 'wg', text: text, at: new Date().toISOString() }; (S.chats[id] = S.chats[id] || []).push(m); return Promise.resolve(m); },
     interview: function (id, when) { return Promise.resolve(); },
+    gesprekken: function () { return Promise.resolve(S.gesprekken || []); },
+    gesprekAanbieden: function (a, p) { var g = { id: 'g' + Date.now(), token: 'test', application_id: a.id, slots: p.slots, duur_min: p.duur, soort: p.soort, locatie: p.locatie, bericht: p.bericht, status: 'aangeboden', created_at: new Date().toISOString() }; (S.gesprekken = S.gesprekken || []).forEach(function (x) { if (x.application_id === a.id && x.status !== 'geannuleerd') x.status = 'vervangen'; }); S.gesprekken.push(g); if (a.stage === 'nieuw' || a.stage === 'gebeld') a.stage = 'gesprek'; return Promise.resolve(g); },
+    gesprekAnnuleren: function (g) { g.status = 'geannuleerd'; return Promise.resolve(); },
     pakketStop: function (v, undo) { var st = undo ? null : stopDate(v); v.opgezegd_per = st && st.toISOString(); return Promise.resolve(v.opgezegd_per); },
     pakketSet: function (v, p) { v.pakket_next = p; return Promise.resolve(); },
     team: function (org) { return Promise.resolve([{ voornaam: 'Sanne', achternaam: 'de Vries', email: 'sanne@voorbeeld.nl' }, { voornaam: 'Mark', achternaam: 'Jansen', email: 'mark@voorbeeld.nl' }]); },
@@ -212,6 +215,16 @@
       return sb.auth.getUser().then(function (u) { return sb.from('talent_interviews').insert({ organization_id: S.orgId, talent_id: id, starts_at: when.toISOString(), created_by: u.data.user.id }); })
         .then(function (r) { if (r.error) throw r.error; });
     },
+    gesprekken: function (org) { return sb.from('interviews').select('id,token,application_id,slots,duur_min,soort,locatie,bericht,starts_at,status,kandidaat_bericht,created_by_name,updated_at,created_at').eq('organization_id', org).neq('status', 'vervangen').order('created_at').then(function (r) { return r.data || []; }); },
+    gesprekAanbieden: function (a, p) {
+      return sb.rpc('gesprek_aanbieden', { p_app: a.id, p_slots: p.slots, p_duur: p.duur, p_soort: p.soort, p_locatie: p.locatie || null, p_bericht: p.bericht || null }).then(function (r) {
+        if (r.error || !r.data || !r.data[0]) throw r.error || new Error('mislukt');
+        hookGesprek(r.data[0].token, 'uitnodiging');
+        if (a.stage === 'nieuw' || a.stage === 'gebeld') a.stage = 'gesprek';
+        return api.gesprekken(S.orgId).then(function (l) { S.gesprekken = l; return r.data[0]; });
+      });
+    },
+    gesprekAnnuleren: function (g, txt) { return sb.rpc('gesprek_annuleren', { p_id: g.id, p_tekst: txt || null }).then(function (r) { if (r.error) throw r.error; g.status = 'geannuleerd'; hookGesprek(g.token, 'annulering'); }); },
     pakketStop: function (v, undo) { return sb.rpc('pakket_opzeggen', { vid: v.id, undo: !!undo }).then(function (r) { if (r.error) throw r.error; v.pakket_stop = r.data; v.opgezegd_per = r.data; return r.data; }); },
     pakketSet: function (v, p) { return sb.rpc('pakket_wijzigen', { vid: v.id, p: p }).then(function (r) { if (r.error) throw r.error; v.pakket_next = p; }); },
     cv: function (path) { return sb.storage.from('cvs').createSignedUrl(path, 120).then(function (r) { return r.data && r.data.signedUrl; }); },
@@ -321,6 +334,13 @@
     h += speedCard();
     var dueRet = S.apps.map(function (a) { return { a: a, m: retDue(a) }; }).filter(function (x) { return x.m; });
     if (dueRet.length) h += '<div class="section"><h2>Even checken</h2><div class="grid grid-2">' + dueRet.map(function (x) { return retCard(x.a, x.m); }).join('') + '</div></div>';
+    var gs = (S.gesprekken || []).filter(function (g) { return (g.status === 'bevestigd' && new Date(g.starts_at) > new Date(Date.now() - 2 * 36e5)) || g.status === 'ander_moment' || g.status === 'afgezegd' && hoursSince(g.updated_at) < 72 || g.status === 'aangeboden'; })
+      .map(function (g) { return { g: g, a: S.apps.find(function (x) { return x.id === g.application_id; }) }; }).filter(function (x) { return x.a; })
+      .sort(function (x, y) { var r = { ander_moment: 0, afgezegd: 1, bevestigd: 2, aangeboden: 3 }; return (r[x.g.status] - r[y.g.status]) || (new Date(x.g.starts_at || x.g.created_at) - new Date(y.g.starts_at || y.g.created_at)); });
+    if (gs.length) h += '<div class="section"><h2>Gesprekken</h2><div class="list">' + gs.map(function (x) {
+      var g = x.g, lbl = g.status === 'bevestigd' ? window.YD_AGENDA.when(g.starts_at, true) : g.status === 'aangeboden' ? 'Wacht op keuze' : g.status === 'afgezegd' ? 'Afgezegd' : 'Wil ander moment';
+      return '<div class="person" role="button" tabindex="0" data-action="open" data-id="' + x.a.id + '"><span class="person__ini">' + esc(ini(x.a)) + '</span><span class="person__main"><p class="person__name">' + esc(name(x.a)) + '</p><p class="person__meta">' + esc(vac(x.a.vacancy_id).title || '') + (g.status === 'bevestigd' ? ' · ' + esc(window.YD_AGENDA.SOORT[g.soort]) : '') + '</p></span><span class="gtag gtag--' + g.status + '">' + esc(lbl) + '</span></div>';
+    }).join('') + '</div></div>';
     if (talks.length) h += '<div class="section"><h2>Neem een besluit</h2><p class="hint" style="margin:-6px 0 12px">Gesprek gehad. Aannemen of niet?</p><p><button class="btn btn--gold" data-action="decide-start">Beslis nu, één voor één</button></p><div class="list">' + talks.map(function (a) { return personRow(a, false); }).join('') + '</div></div>';
     return h;
   }
@@ -644,12 +664,61 @@
       '<p class="hint">Van het deel van YoungDedicated gaat ' + eur(sp.client) + ' als tegoed naar de werkgever waar de kandidaat eerst solliciteerde.</p>';
   }
 
+  /* ---------- gesprek inplannen ---------- */
+  function hookGesprek(token, kind) { try { fetch(window.YD_AGENDA.HOOK, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: token, kind: kind }), keepalive: true }); } catch (e) {} }
+  function planLive(a) { return demo || !!vac(a.vacancy_id).berichten_live; }
+  function gesprekVan(a) { var l = (S.gesprekken || []).filter(function (g) { return g.application_id === a.id && g.status !== 'vervangen'; }); return l[l.length - 1] || null; }
+  function z2(n) { return (n < 10 ? '0' : '') + n; }
+  function dval(d) { return d.getFullYear() + '-' + z2(d.getMonth() + 1) + '-' + z2(d.getDate()); }
+  function planDefaults(a) {
+    var out = [], d = new Date(), hrs = [10, 14, 10];
+    while (out.length < 3) { d = new Date(d.getTime() + 864e5); if (d.getDay() === 0 || d.getDay() === 6) continue; out.push({ d: dval(d), t: z2(hrs[out.length]) + ':00' }); }
+    var last = {}; try { last = JSON.parse(localStorage.getItem('yd-plan') || '{}'); } catch (e) {}
+    return { a: a.id, slots: out, duur: last.duur || 45, soort: last.soort || 'op_locatie', locatie: last.locatie || vac(a.vacancy_id).location || '', bericht: '' };
+  }
+  function planSlots() { return (S.plan.slots || []).filter(function (x) { return x.d && x.t; }).map(function (x) { return new Date(x.d + 'T' + x.t); }).filter(function (d) { return !isNaN(d) && d > new Date(); }); }
+  function gesprekPlanner(a) {
+    var p = S.plan, so = { op_locatie: 'Op locatie', bellen: 'Bellen', video: 'Videobellen' };
+    var ph = { op_locatie: 'Adres, bijvoorbeeld Industrieweg 1, Utrecht', bellen: 'Wie belt wie? Bijvoorbeeld: wij bellen je', video: 'Link naar Teams, Meet of Zoom' }[p.soort];
+    return '<div class="card plan"><p class="card__label">Gesprek inplannen</p>' +
+      '<div class="row">' + Object.keys(so).map(function (k) { return '<button class="chip" data-action="plan-soort" data-v="' + k + '" aria-pressed="' + (p.soort === k) + '">' + so[k] + '</button>'; }).join('') + '</div>' +
+      '<label class="plan__l" for="plan-loc">' + (p.soort === 'op_locatie' ? 'Waar' : p.soort === 'video' ? 'Videolink' : 'Afspraak') + '</label><input id="plan-loc" class="plan__in" data-plan="locatie" value="' + esc(p.locatie) + '" placeholder="' + esc(ph) + '">' +
+      '<p class="plan__l">Bied 1 tot 3 momenten aan</p>' + p.slots.map(function (x, i) {
+        return '<div class="plan__slot"><input type="date" class="plan__in" data-plan="d" data-i="' + i + '" value="' + esc(x.d) + '" min="' + dval(new Date()) + '" aria-label="Datum ' + (i + 1) + '"><input type="time" class="plan__in" data-plan="t" data-i="' + i + '" value="' + esc(x.t) + '" step="900" aria-label="Tijd ' + (i + 1) + '">' +
+          '<button class="icon-btn" data-action="plan-del" data-i="' + i + '" aria-label="Moment weghalen">' + I.close + '</button></div>';
+      }).join('') + (p.slots.length < 3 ? '<p><button class="btn btn--ghost btn--sm" data-action="plan-add">+ Moment</button></p>' : '') +
+      '<label class="plan__l" for="plan-duur">Duur</label><select id="plan-duur" class="plan__in" data-plan="duur">' + [20, 30, 45, 60, 90].map(function (m) { return '<option value="' + m + '"' + (+p.duur === m ? ' selected' : '') + '>' + m + ' minuten</option>'; }).join('') + '</select>' +
+      '<label class="plan__l" for="plan-msg">Persoonlijk bericht (mag leeg)</label><textarea id="plan-msg" data-plan="bericht" placeholder="Bijvoorbeeld: neem je rijbewijs mee, je wordt ontvangen door Mark.">' + esc(p.bericht) + '</textarea>' +
+      '<div class="row" style="margin-top:12px"><button class="btn btn--green" data-action="plan-send">Stuur uitnodiging</button><button class="btn btn--ghost" data-action="plan-cancel">Annuleren</button></div>' +
+      '<p class="hint">' + esc(a.candidate.first_name || 'De kandidaat') + ' krijgt een mail en kiest met één tik. Jullie krijgen allebei een agenda-uitnodiging en de dag ervoor een herinnering.</p></div>';
+  }
+  function gesprekCard(a) {
+    var g = gesprekVan(a); if (!g) return '';
+    var A = window.YD_AGENDA, so = A.SOORT[g.soort] + (g.locatie ? ', ' + g.locatie : '');
+    var st = { aangeboden: ['Wacht op keuze kandidaat', 'wait'], bevestigd: ['Bevestigd', 'ok'], ander_moment: ['Kandidaat vraagt ander moment', 'no'], afgezegd: ['Kandidaat heeft afgezegd', 'no'], geannuleerd: ['Geannuleerd', 'no'] }[g.status] || ['', ''];
+    var past = g.status === 'bevestigd' && new Date(g.starts_at) < new Date();
+    var h = '<div class="card gesprek"><p class="card__label">Gesprek</p><p class="gesprek__st gesprek__st--' + st[1] + '">' + (past ? 'Geweest' : st[0]) + '</p>';
+    if (g.status === 'bevestigd') h += '<p class="gesprek__when">' + esc(A.when(g.starts_at)) + '</p><p class="hint">' + esc(so) + ' · ' + g.duur_min + ' min</p>' +
+      '<div class="row" style="margin-top:10px"><button class="btn btn--sm" data-action="g-ics">Zet in mijn agenda</button><a class="btn btn--ghost btn--sm" target="_blank" rel="noopener" href="' + esc(A.google(gCal(a, g))) + '">Google Agenda</a></div>';
+    else if (g.status === 'aangeboden') h += '<ul class="must">' + (g.slots || []).map(function (s) { return '<li class="wait">' + esc(A.when(s, true)) + '</li>'; }).join('') + '</ul><p class="hint">' + esc(so) + ' · uitgenodigd ' + ago(g.created_at) + '</p>';
+    if (g.kandidaat_bericht && g.status !== 'geannuleerd') h += '<p class="gesprek__msg">' + esc(g.kandidaat_bericht) + '</p>';
+    if (S.gCancel && !past) h += '<label class="plan__l" for="g-why">' + esc(a.candidate.first_name || 'De kandidaat') + ' krijgt een nette mail. Wil je er iets bij zetten? (mag leeg)</label><textarea id="g-why"></textarea><div class="row" style="margin-top:10px"><button class="btn btn--red btn--sm" data-action="g-cancel">Ja, annuleer gesprek</button><button class="btn btn--ghost btn--sm" data-action="plan-cancel">Toch niet</button></div>';
+    else if (!past && (g.status === 'aangeboden' || g.status === 'bevestigd')) h += '<div class="row" style="margin-top:10px"><button class="btn btn--ghost btn--sm" data-action="g-new">Ander moment voorstellen</button><button class="btn btn--ghost btn--sm" data-action="g-cancel">Annuleren</button></div>';
+    else if (!past) h += '<p style="margin-top:10px"><button class="btn btn--sm" data-action="g-new">Nieuwe momenten sturen</button></p>';
+    return h + '</div>';
+  }
+  function gCal(a, g) {
+    return { start: g.starts_at, duur: g.duur_min, titel: 'Gesprek ' + name(a) + ' (' + (vac(a.vacancy_id).title || 'sollicitatie') + ')', locatie: g.soort !== 'bellen' ? g.locatie : '',
+      tekst: window.YD_AGENDA.SOORT[g.soort] + (g.soort === 'bellen' && a.candidate.phone ? '. Telefoon: ' + a.candidate.phone : '') + '.\nKandidaat in het portaal: ' + location.origin + '/portaal/', uid: g.token || g.id, bestand: 'gesprek-' + name(a).toLowerCase().replace(/[^a-z0-9]+/g, '-') };
+  }
+
   /* ---------- drawer ---------- */
   function drawer() {
     var a = S.apps.find(function (x) { return x.id === S.open; }); if (!a) return '';
     var v = vac(a.vacancy_id), idx = STAGES.findIndex(function (s) { return s.key === a.stage; });
     var bar = STAGES.slice(0, 4).map(function (s, i) { var cls = a.stage === 'afgewezen' ? 'rej' : a.stage === 'aangenomen' ? 'hired' : i <= idx ? 'on' : ''; return '<span class="' + cls + '"></span>'; }).join('');
     var next = { nieuw: ['gebeld', 'Gebeld, past goed'], gebeld: ['invite', 'Uitnodigen'], gesprek: ['aangenomen', 'Aannemen'] }[a.stage];
+    if (a.stage === 'gesprek' && planLive(a) && !gesprekVan(a) && !S.inviting) next = ['invite', 'Gesprek inplannen'];
     var decide = next
       ? '<div class="decide"><button class="btn ' + (next[0] === 'aangenomen' ? 'btn--green' : '') + '" data-action="' + (next[0] === 'invite' ? 'invite' : 'stage') + '" data-stage="' + next[0] + '">' + next[1] + '</button><button class="btn btn--red" data-action="stage" data-stage="afgewezen">Afwijzen</button></div>'
       : '<div class="card" style="text-align:center"><b>' + (a.stage === 'aangenomen' ? 'Aangenomen. Gefeliciteerd!' : 'Afgewezen') + '</b><p><button class="btn btn--ghost btn--sm" data-action="stage" data-stage="gebeld">Terugzetten</button></p></div>';
@@ -671,7 +740,7 @@
         (skill ? '<div class="card skills"><p class="card__label">Vakmanschap</p><dl class="qa" style="margin:0">' + skill + '</dl></div>' : '') +
         (S.vid ? '<div class="card vid"><p class="card__label">' + (S.vid.mode === 'klus' ? 'Video: zo werkt deze vakman' : S.vid.mode === 'klus+mij' ? 'Video: het werk en de persoon' : 'Video-interview') + '</p><video id="vidplayer" controls playsinline preload="metadata"></video><p class="vid__q" id="vidq"></p></div>' : '') +
         (S.profile && S.profile.role === 'yd_admin' && !S.vid ? '<p><button class="btn btn--ghost btn--sm" data-action="vidlink">Videolink kopiëren</button></p>' : '') +
-        decide + (retDue(a) ? retCard(a, retDue(a)) : '') + (S.inviting ? invitePicker(a) : '') +
+        decide + (retDue(a) ? retCard(a, retDue(a)) : '') + (S.inviting ? (planLive(a) ? gesprekPlanner(a) : invitePicker(a)) : gesprekCard(a)) +
         (match(a).of ? '<div class="card"><p class="card__label">Harde eisen</p><ul class="must">' + match(a).items.map(function (i) { return '<li class="' + (i.ok ? 'ok' : 'no') + '">' + esc(i.label) + '</li>'; }).join('') + '</ul></div>' : '') +
         autoCard(a) +
         '<div class="card"><p class="card__label">Geschikte kandidaat?</p><div class="row"><button class="chip" data-action="qual" data-v="true" aria-pressed="' + (a.qualified === true) + '">Ja, geschikt</button><button class="chip" data-action="qual" data-v="false" aria-pressed="' + (a.qualified === false) + '">Nee</button></div><p class="hint">Telt mee voor de afspraak en leert de campagne wie je zoekt.</p></div>' +
@@ -917,7 +986,7 @@
     bindDnD(); bindVideo();
   }
   function openApp(id) {
-    S.open = id; S.events = []; S.inviting = false; S.slot = 0; S.vid = null;
+    S.open = id; S.events = []; S.inviting = false; S.slot = 0; S.vid = null; S.plan = null; S.gCancel = false;
     var a = S.apps.find(function (x) { return x.id === id; });
     render();
     api.video(a).then(function (x) { S.vid = x; if (S.open === id && x) render(); }).catch(function () {});
@@ -988,7 +1057,30 @@
     if (act === 'mstage') { S.mStage = t.dataset.id; return render(); }
     if (act === 'tovac') { S.vacFilter = t.dataset.id; location.hash = '#/kandidaten'; return; }
     if (act === 'stage' && a) return changeStage(a, t.dataset.stage);
-    if (act === 'invite' && a) { S.inviting = !S.inviting; return render(); }
+    if (act === 'invite' && a) { S.inviting = !S.inviting; if (S.inviting && planLive(a)) S.plan = planDefaults(a); return render(); }
+    if ((act === 'g-new') && a) { S.inviting = true; S.plan = planDefaults(a); return render(); }
+    if (act === 'plan-cancel') { S.inviting = false; S.gCancel = false; return render(); }
+    if (act === 'plan-soort' && S.plan) { S.plan.soort = t.dataset.v; return render(); }
+    if (act === 'plan-add' && S.plan) { var lp = S.plan.slots[S.plan.slots.length - 1] || { d: dval(new Date()), t: '10:00' }; S.plan.slots.push({ d: lp.d, t: lp.t === '10:00' ? '14:00' : '10:00' }); return render(); }
+    if (act === 'plan-del' && S.plan) { S.plan.slots.splice(+t.dataset.i, 1); return render(); }
+    if (act === 'plan-send' && a && S.plan) {
+      var ps = planSlots();
+      if (!ps.length) return toast('Kies minstens één moment in de toekomst.');
+      if (S.plan.soort === 'op_locatie' && !String(S.plan.locatie).trim()) return toast('Vul het adres in.');
+      try { localStorage.setItem('yd-plan', JSON.stringify({ duur: S.plan.duur, soort: S.plan.soort, locatie: S.plan.locatie })); } catch (er) {}
+      t.disabled = true; t.textContent = 'Versturen...';
+      return api.gesprekAanbieden(a, { slots: ps.map(function (d) { return d.toISOString(); }), duur: +S.plan.duur, soort: S.plan.soort, locatie: S.plan.locatie, bericht: S.plan.bericht }).then(function () {
+        S.inviting = false; toast('Uitnodiging verstuurd naar ' + (a.candidate.first_name || 'de kandidaat') + '.');
+        return api.events(a).then(function (ev) { S.events = ev; render(); });
+      }).catch(function (er) { t.disabled = false; t.textContent = 'Stuur uitnodiging'; toast(/niet aan/.test((er && er.message) || '') ? 'Gesprek plannen staat nog niet aan voor deze vacature.' : 'Versturen mislukt. Probeer het opnieuw.'); });
+    }
+    if (act === 'g-ics' && a) { var gi = gesprekVan(a); if (gi) window.YD_AGENDA.download(gCal(a, gi)); return; }
+    if (act === 'g-cancel' && a) {
+      var gc = gesprekVan(a); if (!gc) return;
+      if (!S.gCancel) { S.gCancel = true; return render(); }
+      var why = ((document.getElementById('g-why') || {}).value || '').trim(); S.gCancel = false;
+      return api.gesprekAnnuleren(gc, why).then(function () { toast('Gesprek geannuleerd.'); return api.events(a).then(function (ev) { S.events = ev; render(); }); }).catch(function () { toast('Annuleren mislukt.'); });
+    }
     if (act === 'slot') { S.slot = +t.dataset.v; return render(); }
     if (act === 'send-invite' && a) {
       var sl = SLOTS[S.slot || 0], msg = 'Hoi ' + (a.candidate.first_name || '') + ', leuk dat je gesolliciteerd hebt als ' + (vac(a.vacancy_id).title || '') + '. Kun je ' + sl + ' langskomen voor een kennismaking?';
@@ -1086,6 +1178,12 @@
     if (e.target.dataset.action === 'org') { S.orgId = e.target.value; S.vacFilter = 'all'; loadOrg(); }
     if (e.target.dataset.action === 'role') { S.as = e.target.value; S.open = null; modal = null; if (S.as === 'klant' && S.orgId === 'org-yd') { S.orgId = 'org-walsem'; S.vacFilter = 'all'; loadOrg(); } location.hash = S.as === 'recruiter' ? '#/pool' : S.as === 'yd' ? '#/cockpit' : '#/vandaag'; render(); }
   });
+  function planInput(e) {
+    var k = e.target.dataset && e.target.dataset.plan; if (!k || !S.plan) return;
+    if (k === 'd' || k === 't') S.plan.slots[+e.target.dataset.i][k] = e.target.value; else S.plan[k] = e.target.value;
+  }
+  document.addEventListener('input', planInput);
+  document.addEventListener('change', planInput);
   document.addEventListener('input', function (e) { if (e.target.dataset.action === 'fee') { var el = document.getElementById('c-split'); if (el) el.innerHTML = splitHtml(split(Math.round((+e.target.value || 0) * 100))); } });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && (S.open || modal)) { S.open = null; modal = null; render(); }
@@ -1117,7 +1215,8 @@
   /* ---------- boot ---------- */
   function loadOrg() {
     return api.load(S.orgId).then(function (d) {
-      Object.assign(S, d);
+      Object.assign(S, d); S.gesprekken = [];
+      api.gesprekken(S.orgId).then(function (g) { S.gesprekken = g; render(); }).catch(function () {});
       api.talent().then(function (t) { S.talent = t.list; if (!demo || !Object.keys(S.picked).length) S.picked = t.picks; if (route() === 'monteurs') render(); }).catch(function () { S.talent = []; });
       if (demo && S.tour == null && !S.tourChecked) { S.tourChecked = true; var seen = '1'; try { seen = localStorage.getItem('yd-tour-v1'); } catch (e) {} if (!seen) { S.tour = 0; location.hash = '#/vandaag'; } }
       render();
