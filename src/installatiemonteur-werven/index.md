@@ -23,7 +23,7 @@ sections:
     dark: true
     h2: "We doen dit samen"
     text:
-      - "Wij staan binnen 5 werkdagen live en met Monteurs heb je binnen 30 dagen 3 monteurs die je wilt spreken. Jij belt een nieuwe sollicitant binnen 1 werkdag terug en zet het salaris met bedrag op de pagina. Doen we allebei wat we afspraken en lukt het niet? Dan betaal je de helft."
+      - "Wij staan binnen 5 werkdagen live en met Monteurs heb je binnen 30 dagen 3 monteurs die je wilt spreken. Jij belt een nieuwe sollicitant binnen 1 werkdag terug en zet het salaris met bedrag op de pagina. Doen we allebei wat we afspraken en lukt het niet? Dan krijg je de helft terug."
 faq:
   - ["Wat verdient een installatiemonteur?", "Dat verschilt per regio, ervaring en cao. Bij de opdracht geven wij je de range voor een salaris dat past bij de markt. Een te laag salaris is de snelste manier om niemand te vinden."]
   - ["Kan ik ook meerdere monteurs tegelijk werven?", "Ja. Je kiest per vacature een pakket en neemt zoveel mensen aan als je wilt. Zoek je het hele jaar, dan is Doorlopend voordeliger."]

@@ -28,7 +28,7 @@ sections:
   - eyebrow: "Wat wij kosten"
     h2: "3 monteurs voor €1.899"
     text:
-      - "Tegenover €10.400 per maand: Monteurs kost €1.899 per vacature voor 60 dagen, met binnen 30 dagen 3 monteurs die je wilt spreken. Lukt dat niet, dan betaal je de helft. Bereik inbegrepen. Eén gevulde stoel betaalt zich in de eerste week terug. <a href=\"/prijzen/\">Bekijk de pakketten</a>."
+      - "Tegenover €10.400 per maand: Monteurs kost €1.899 per vacature voor 60 dagen, met binnen 30 dagen 3 monteurs die je wilt spreken. Lukt dat niet, dan krijg je de helft terug. Bereik inbegrepen. Eén gevulde stoel betaalt zich in de eerste week terug. <a href=\"/prijzen/\">Bekijk de pakketten</a>."
 faq:
   - ["Hoe bereken ik de kosten van mijn openstaande vacature?", "Vermenigvuldig het uurtarief met de declarabele uren per week en met 4,33. Bij €75 en 32 uur is dat €10.400 per maand."]
   - ["Is een uitzendkracht niet goedkoper?", "Op korte termijn lost het een gat op. Maar je betaalt elke maand een marge op elk uur en de monteur is niet van jou. Een vaste monteur bouwt met je mee."]

@@ -23,8 +23,7 @@
     lines.push(['Bereik', 'inbegrepen']);
     lines.push(['Werkgeverspagina, tekst en advertenties', 'inbegrepen']);
     if (key === 'gezien') lines.push(['Zichtbaarheid, geen kandidaten beloofd', '']);
-    if (key === 'monteurs') lines.push(['De afspraak: 3 monteurs in 30 dagen, anders betaal je de helft', 'inbegrepen']);
-    if (key === 'doorlopend') lines.push(['De afspraak: geen monteur gesproken in maand 1, dan is maand 2 gratis', 'inbegrepen']);
+    if (key === 'monteurs') lines.push(['De afspraak: 3 monteurs in 30 dagen, anders de helft terug', 'inbegrepen']);
     if (ex !== 'geen') {
       var p = pk.extra[ex];
       if (key === 'monteurs') { once += n * p; lines.push([EXTRA_NAAM[ex], '+' + eur(n * p)]); }
@@ -46,7 +45,7 @@
     if (r.month) t += '<p><span>Per maand</span><strong>' + r.eur(r.month) + '</strong></p>';
     if (r.once) t += '<p><span>' + (r.key === 'monteurs' ? 'Totaal' : 'Eenmalig') + '</span><strong>' + r.eur(r.once) + '</strong></p>';
     var note = r.key === 'gezien' ? 'Eerste 2 maanden vast, daarna maandelijks opzegbaar.'
-      : r.key === 'monteurs' ? 'De helft bij de start, de andere helft pas als de 3 monteurs er zijn. Na 60 dagen stopt de vacature vanzelf.'
+      : r.key === 'monteurs' ? 'Geen 3 monteurs in 30 dagen? Dan krijg je de helft van Monteurs terug. Na 60 dagen stopt de vacature vanzelf.'
       : 'Jaarcontract: 12 maanden, ' + r.eur(r.month * 12) + ' per jaar.';
     totalsEl.innerHTML = t + '<p class="wg-summary__note">' + note + '</p>';
   };
