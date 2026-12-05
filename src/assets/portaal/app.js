@@ -570,7 +570,7 @@
     if (step === 3) {
       var once = w.beeld ? PRICE.beeld : 0;
       h += '<h2>Wat mogen wij nog doen?</h2><div class="packs">' +
-        '<button class="pack" data-action="wset" data-k="beeld" aria-pressed="' + !!w.beeld + '"><span><b>Foto en video door ons</b><small>Anders gebruiken we jullie eigen beeld</small></span><span>+ ' + eur(PRICE.beeld) + '</span></button></div>' +
+        '<button class="pack" data-action="wset" data-k="beeld" aria-pressed="' + !!w.beeld + '"><span><b>Foto en video door ons</b><small>Wervende video en foto&#39;s op locatie, ook voor je eigen site en socials</small></span><span>+ ' + eur(PRICE.beeld) + '</span></button></div>' +
         '<div class="money-row"><span>' + (w.plan === 'monteurs' ? 'Per vacature, 60 dagen' : 'Per maand, per vacature') + '</span><b>' + eur(planOf(w.plan).price) + '</b></div>' + (once ? '<div class="money-row"><span>Eenmalig</span><b>' + eur(once) + '</b></div>' : '') +
         '<p class="hint">Inclusief vacaturepagina, campagnes, portaal, opvolging en koppeling met vacaturesites. Bedragen excl. btw. Je krijgt een factuur met betaallink.</p>';
     }

@@ -30,8 +30,8 @@
       else { month += n * p; lines.push([EXTRA_NAAM[ex], '+' + eur(n * p) + ' p/m']); }
     } else if (key !== 'gezien') lines.push(['Jij bekijkt de reacties en belt zelf', '']);
     if (k.beeld === 'wij') {
-      if (key === 'doorlopend') { month += BEELD_PM; lines.push(['Beeld van je team, op locatie', '+' + eur(BEELD_PM) + ' p/m']); }
-      else { once += BEELD; lines.push(['Beeld van je team, op locatie', eur(BEELD)]); }
+      if (key === 'doorlopend') { month += BEELD_PM; lines.push(['Wervende video en foto\'s op locatie, ook voor eigen gebruik', '+' + eur(BEELD_PM) + ' p/m']); }
+      else { once += BEELD; lines.push(['Wervende video en foto\'s op locatie, ook voor eigen gebruik', eur(BEELD)]); }
     } else lines.push(['Eigen beeld: jouw foto\'s en video\'s', 'inbegrepen']);
     lines.push(['Aannemen zoveel je wilt', 'geen kosten per aanname']);
     if (k.ontvangst === 'eigen-systeem') lines.push(['Koppeling met je eigen systeem', 'niet inbegrepen']);
