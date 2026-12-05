@@ -238,10 +238,11 @@
     st.forEach(function (s) { m.spend += s.spend_cents; m.imp += s.impressions; m.reach += s.reach; m.clicks += s.clicks; });
     bu.forEach(function (b) { if (b.status === 'actief' || b.status === 'betaald') m.budget += b.amount_cents; else if (b.status === 'open') m.pending += b.amount_cents; });
     m.apps = ap.length;
-    m.qual = ap.filter(function (a) { return a.qualified; }).length;
+    m.qual = ap.filter(function (a) { return a.qualified || ['geschikt', 'gesprek', 'aanbod', 'aangenomen'].indexOf(a.stage) > -1; }).length;
     m.hired = ap.filter(function (a) { return a.stage === 'aangenomen'; }).length;
     m.cpa = m.apps ? Math.round(m.spend / m.apps) : 0;
     m.cpq = m.qual ? Math.round(m.spend / m.qual) : 0;
+    m.cph = m.hired ? Math.round(m.spend / m.hired) : 0;
     m.days = st.length;
     return m;
   }
@@ -394,7 +395,7 @@
       '<div class="kpi"><span>Sollicitanten</span><b>' + m.apps + '</b></div>' +
       '<div class="kpi"><span>Per sollicitant</span><b>' + eur(m.cpa) + '</b></div>' +
       '<div class="kpi"><span>Geschikt</span><b>' + m.qual + '</b></div>' +
-      '<div class="kpi kpi--hl"><span>Per geschikte kandidaat</span><b>' + (m.qual ? eur(m.cpq) : '–') + '</b></div></div>';
+      (m.hired ? '<div class="kpi kpi--hl"><span>Per aangenomen medewerker</span><b>' + eur(m.cph) + '</b></div></div>' : '<div class="kpi kpi--hl"><span>Per geschikte kandidaat</span><b>' + (m.qual ? eur(m.cpq) : '–') + '</b></div></div>');
     h += '<div class="grid grid-2">' +
       '<div class="card"><p class="card__label">Waar gaat je geld heen</p>' +
         S.vacancies.filter(function (v) { return pakketOf(v); }).map(function (v) { var pk = pakketOf(v); return '<div class="money-row"><span>Pakket ' + pk.name + ': ' + esc(v.title) + '</span><b>' + eur(pk.price) + ' p/m</b></div>'; }).join('') +
@@ -531,7 +532,7 @@
     return '<div class="report"><div class="report__bar no-print"><a class="hint" href="#/resultaten">&lsaquo; Resultaten</a><button class="btn btn--gold" data-action="print">Download als pdf</button></div>' +
       '<div class="report__head"><img src="' + LOGO + '" alt="YoungDedicated"><div><p class="card__label">Maandrapport</p><h1>' + esc(org) + '</h1><p class="sub">' + month + ' · ' + S.vacancies.map(function (v) { return esc(v.title); }).join(', ') + '</p></div></div>' +
       '<div class="kpis"><div class="kpi"><span>Sollicitanten</span><b>' + m.apps + '</b></div><div class="kpi"><span>Geschikt</span><b>' + m.qual + '</b></div><div class="kpi"><span>Aangenomen</span><b>' + m.hired + '</b></div><div class="kpi"><span>Besteed</span><b>' + eur(m.spend) + '</b></div><div class="kpi kpi--hl"><span>Per geschikte</span><b>' + (m.qual ? eur(m.cpq) : '–') + '</b></div></div>' +
-      '<div class="card section"><p class="card__label">In het kort</p><p>' + m.apps + ' mensen solliciteerden, ' + m.qual + ' zijn geschikt en ' + m.hired + (m.hired === 1 ? ' is' : ' zijn') + ' aangenomen. Elke geschikte kandidaat kostte ' + (m.qual ? eur(m.cpq) : '–') + ' aan media.' + (function () { var so = sitesOud('all'); return so.n ? ' Vacaturesites kostten in het oude systeem ' + eur(SITES_OUD) + ' per maand per vacature. Dat vervalt: het zit nu in je pakket. Dat scheelt je ' + eur(so.cents) + ' per maand.' : ''; })() + '</p></div>' +
+      '<div class="card section"><p class="card__label">In het kort</p><p>' + m.apps + ' mensen solliciteerden, ' + m.qual + ' zijn geschikt en ' + m.hired + (m.hired === 1 ? ' is' : ' zijn') + ' aangenomen. Elke geschikte kandidaat kostte ' + (m.qual ? eur(m.cpq) : '–') + ' aan media' + (m.hired ? ', elke aanname ' + eur(m.cph) : '') + '.' + (function () { var so = sitesOud('all'); return so.n ? ' Vacaturesites kostten in het oude systeem ' + eur(SITES_OUD) + ' per maand per vacature. Dat vervalt: het zit nu in je pakket. Dat scheelt je ' + eur(so.cents) + ' per maand.' : ''; })() + '</p></div>' +
       '<div class="card section"><p class="card__label">' + (chartMonthly('all') ? 'Per maand' : 'Per dag') + '</p>' + chart('all') + '</div>' +
       '<div class="grid grid-2 section"><div class="card"><p class="card__label">Van bereik naar aanname</p><div class="funnel">' + funnelRows(m) + '</div></div>' +
       '<div class="card"><p class="card__label">Bronnen</p>' + Object.keys(src).sort(function (a, b) { return src[b] - src[a]; }).map(function (k) { return '<div class="money-row"><span>' + esc(k) + '</span><b>' + src[k] + '</b></div>'; }).join('') +
