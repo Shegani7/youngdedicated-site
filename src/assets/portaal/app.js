@@ -218,6 +218,17 @@
     signOut: function () { sb.auth.signOut().then(function () { location.href = '/portaal/'; }); }
   };
 
+  /* Oude systeem: €75 p/m per vacature voor vacaturesites. Nu inbegrepen in elk pakket. Alleen tonen bij klanten uit het oude systeem. */
+  var SITES_OUD = 7500;
+  function sitesOud(vacId) {
+    var vs = S.vacancies.filter(function (v) { return !vacId || vacId === 'all' || v.id === vacId; });
+    var oud = vs.filter(function (v) { return S.apps.some(function (a) { return a.vacancy_id === v.id && (a.answers || {}).recruitee_id; }); });
+    return { n: oud.length, cents: oud.length * SITES_OUD };
+  }
+  function sitesRow(vacId) {
+    var so = sitesOud(vacId);
+    return so.n ? '<div class="money-row"><span>Koppeling met vacaturesites<br><small class="hint">Oude systeem: ' + eur(SITES_OUD) + ' p/m per vacature' + (so.n > 1 ? ', ' + so.n + ' vacatures' : '') + '</small></span><b><s class="hint">' + eur(so.cents) + ' p/m</s> inbegrepen</b></div>' : '';
+  }
   /* ---------- metrics ---------- */
   function scope(list) { return S.vacFilter === 'all' ? list : list.filter(function (x) { return x.vacancy_id === S.vacFilter; }); }
   function metrics(vacId) {
@@ -376,7 +387,7 @@
         (S.vacancies.some(function (v) { return !v.pakket && v.plan === 'vacature'; }) ?
           '<div class="money-row"><span>Vacature, eenmalig</span><b>' + eur(PRICE.vacature) + '</b></div>' +
           '' : '') +
-        '<div class="money-row"><span>Bereik</span><b>inbegrepen</b></div>' +
+        '<div class="money-row"><span>Bereik</span><b>inbegrepen</b></div>' + sitesRow(S.vacFilter) +
         '<div class="money-row"><span>Ingezet in advertenties (Facebook en Instagram)</span><b>' + eur(m.spend) + '</b></div>' +
         (m.pending ? '<div class="money-row"><span>Extra budget, wacht op betaling</span><b>' + eur(m.pending) + '</b></div>' : '') +
         '<p style="margin-top:16px"><button class="btn btn--gold btn--block" data-action="buy">Meer reacties? Verhoog je budget</button></p></div>' +
@@ -502,11 +513,11 @@
     return '<div class="report"><div class="report__bar no-print"><a class="hint" href="#/resultaten">&lsaquo; Resultaten</a><button class="btn btn--gold" data-action="print">Download als pdf</button></div>' +
       '<div class="report__head"><img src="' + LOGO + '" alt="YoungDedicated"><div><p class="card__label">Maandrapport</p><h1>' + esc(org) + '</h1><p class="sub">' + month + ' · ' + S.vacancies.map(function (v) { return esc(v.title); }).join(', ') + '</p></div></div>' +
       '<div class="kpis"><div class="kpi"><span>Sollicitanten</span><b>' + m.apps + '</b></div><div class="kpi"><span>Geschikt</span><b>' + m.qual + '</b></div><div class="kpi"><span>Aangenomen</span><b>' + m.hired + '</b></div><div class="kpi"><span>Besteed</span><b>' + eur(m.spend) + '</b></div><div class="kpi kpi--hl"><span>Per geschikte</span><b>' + (m.qual ? eur(m.cpq) : '–') + '</b></div></div>' +
-      '<div class="card section"><p class="card__label">In het kort</p><p>' + m.apps + ' mensen solliciteerden, ' + m.qual + ' zijn geschikt en ' + m.hired + (m.hired === 1 ? ' is' : ' zijn') + ' aangenomen. Elke geschikte kandidaat kostte ' + (m.qual ? eur(m.cpq) : '–') + ' aan media.</p></div>' +
+      '<div class="card section"><p class="card__label">In het kort</p><p>' + m.apps + ' mensen solliciteerden, ' + m.qual + ' zijn geschikt en ' + m.hired + (m.hired === 1 ? ' is' : ' zijn') + ' aangenomen. Elke geschikte kandidaat kostte ' + (m.qual ? eur(m.cpq) : '–') + ' aan media.' + (function () { var so = sitesOud('all'); return so.n ? ' Vacaturesites kostten in het oude systeem ' + eur(SITES_OUD) + ' per maand per vacature. Dat vervalt: het zit nu in je pakket. Dat scheelt je ' + eur(so.cents) + ' per maand.' : ''; })() + '</p></div>' +
       '<div class="card section"><p class="card__label">' + (chartMonthly('all') ? 'Per maand' : 'Per dag') + '</p>' + chart('all') + '</div>' +
       '<div class="grid grid-2 section"><div class="card"><p class="card__label">Van bereik naar aanname</p><div class="funnel">' + funnelRows(m) + '</div></div>' +
       '<div class="card"><p class="card__label">Bronnen</p>' + Object.keys(src).sort(function (a, b) { return src[b] - src[a]; }).map(function (k) { return '<div class="money-row"><span>' + esc(k) + '</span><b>' + src[k] + '</b></div>'; }).join('') +
-      '<div class="money-row"><span>Bereik</span><b>inbegrepen</b></div><div class="money-row"><span>Besteed</span><b>' + eur(m.spend) + '</b></div></div></div>' +
+      '<div class="money-row"><span>Bereik</span><b>inbegrepen</b></div>' + sitesRow('all') + '<div class="money-row"><span>Besteed</span><b>' + eur(m.spend) + '</b></div></div></div>' +
       (hires.length ? '<div class="card section"><p class="card__label">Aangenomen</p>' + hires.map(function (a) { return '<div class="money-row"><span>' + esc(name(a)) + '</span><b>' + esc(vac(a.vacancy_id).title || '') + '</b></div>'; }).join('') + '</div>' : '') +
       '<div class="card card--dark section"><p class="card__label">Volgende maand</p><ul class="must must--dark">' + next.map(function (x) { return '<li class="ok">' + esc(x) + '</li>'; }).join('') + '</ul></div>' +
       '<p class="hint section">YoungDedicated · team@youngdedicated.nl · Cijfers uit Meta en het kandidatensysteem.</p></div>';
