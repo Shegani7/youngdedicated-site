@@ -29,5 +29,5 @@ sections:
 faq:
   - ["Werken jullie alleen in Utrecht?", "Nee, we werven in heel Nederland. Maar Utrecht en Midden-Nederland is onze thuisregio. Hier kennen we de markt het best."]
   - ["Kan ik langskomen?", "Ja. We zitten aan de P.C. Staalweg 16 in Bilthoven. Bel 085 060 7714 voor een afspraak."]
-  - ["Wat kost monteurs werven in Utrecht?", "Hetzelfde als overal: vanaf €99 per vacature per maand, bereik inbegrepen. Zie <a href=\"/prijzen/\">prijzen</a>."]
+  - ["Wat kost monteurs werven in Utrecht?", "Hetzelfde als overal: Monteurs kost €1.899 per vacature voor 60 dagen, bereik inbegrepen. Instappen kan vanaf €249 per maand. Zie <a href=\"/prijzen/\">prijzen</a>."]
 ---

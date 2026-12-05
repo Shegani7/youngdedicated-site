@@ -26,9 +26,9 @@ sections:
       - ["Klanten wachten", "Een klant die drie weken moet wachten, belt de volgende keer een ander."]
       - ["Jij zit in de bus", "Elke klus die je zelf doet, is een uur dat je niet aan je bedrijf werkt."]
   - eyebrow: "Wat wij kosten"
-    h2: "Vanaf €99 per maand"
+    h2: "3 monteurs voor €1.899"
     text:
-      - "Tegenover €10.400 per maand: Gezien €99, Kandidaten €499, Voorgeselecteerd €999 per vacature per maand. Bereik inbegrepen, na 2 maanden maandelijks opzegbaar. Eén gevulde stoel betaalt zich in de eerste week terug. <a href=\"/prijzen/\">Bekijk de pakketten</a>."
+      - "Tegenover €10.400 per maand: Monteurs kost €1.899 per vacature voor 60 dagen, met binnen 30 dagen 3 monteurs die je wilt spreken. Lukt dat niet, dan krijg je de helft terug. Bereik inbegrepen. Eén gevulde stoel betaalt zich in de eerste week terug. <a href=\"/prijzen/\">Bekijk de pakketten</a>."
 faq:
   - ["Hoe bereken ik de kosten van mijn openstaande vacature?", "Vermenigvuldig het uurtarief met de declarabele uren per week en met 4,33. Bij €75 en 32 uur is dat €10.400 per maand."]
   - ["Is een uitzendkracht niet goedkoper?", "Op korte termijn lost het een gat op. Maar je betaalt elke maand een marge op elk uur en de monteur is niet van jou. Een vaste monteur bouwt met je mee."]

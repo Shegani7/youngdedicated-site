@@ -1,7 +1,7 @@
 ---
 layout: "base.njk"
 title: "Plaats je vacature | YoungDedicated"
-description: "Kies je pakket en bevestig je opdracht. Binnen 5 werkdagen live en kiezen monteurs jou."
+description: "Kies Gezien, Monteurs of Doorlopend en bevestig je opdracht. Binnen 5 werkdagen live en kiezen monteurs jou."
 permalink: "/plaats-je-vacature/"
 ogImage: "/assets/og/plaats-je-vacature.jpg"
 ogImageAlt: "Het team van Xibeo aan tafel"
@@ -26,23 +26,23 @@ bodyClass: "page wg-page"
         <fieldset class="wg-step">
           <legend><span>1</span> Je keuzes</legend>
           <div class="wg-mini">
-            <p class="wg-mini__label">Pakket <small>per vacature per maand, bereik inbegrepen</small></p>
-            <label class="wg-option wg-option--small"><input type="radio" name="pakket" value="gezien"><span class="wg-option__body"><strong>Gezien</strong> <span>Alleen zichtbaarheid, geen kandidaten.</span></span><span class="wg-option__price" data-p="gezien">&euro;99 p/m</span></label>
-            <label class="wg-option wg-option--small"><input type="radio" name="pakket" value="basis"><span class="wg-option__body"><strong>Kandidaten</strong> <span>Reacties met video, jij kiest.</span></span><span class="wg-option__price" data-p="basis">&euro;499 p/m</span></label>
-            <label class="wg-option wg-option--small"><input type="radio" name="pakket" value="versneld" checked><span class="wg-option__body"><strong>Voorgeselecteerd</strong> <span>Aanbevolen. Voorselectie via WhatsApp, gesprek in je agenda.</span></span><span class="wg-option__price" data-p="versneld">&euro;999 p/m</span></label>
-            <label class="wg-option wg-option--small"><input type="radio" name="pakket" value="moeilijk"><span class="wg-option__body"><strong>Ontzorgd</strong> <span>Wij zoeken, selecteren en regelen het aanbod. Jij tekent. &euro;999 p/m tot de handtekening, daarna &euro;400 p/m zolang hij blijft (max. 12 maanden).</span></span><span class="wg-option__price" data-p="moeilijk">&euro;999 p/m</span></label>
+            <p class="wg-mini__label">Pakket <small>per vacature, bereik inbegrepen</small></p>
+            <label class="wg-option wg-option--small"><input type="radio" name="pakket" value="gezien"><span class="wg-option__body"><strong>Gezien</strong> <span>Je wilt laag instappen. Zichtbaar in je regio, geen kandidaten beloofd. Minimaal 2 maanden.</span></span><span class="wg-option__price">&euro;249 p/m</span></label>
+            <label class="wg-option wg-option--small"><input type="radio" name="pakket" value="monteurs" checked><span class="wg-option__body"><strong>Monteurs</strong> <span>Je hebt er nu 1 of 2 nodig. Binnen 30 dagen 3 monteurs die je wilt spreken, anders krijg je de helft terug. Stopt na 60 dagen.</span></span><span class="wg-option__price">&euro;1.899 totaal</span></label>
+            <label class="wg-option wg-option--small"><input type="radio" name="pakket" value="doorlopend"><span class="wg-option__body"><strong>Doorlopend</strong> <span>Je zoekt het hele jaar. Altijd zichtbaar, elke maand monteurs. Jaarcontract.</span></span><span class="wg-option__price">&euro;799 p/m</span></label>
           </div>
-          <div class="wg-mini" id="betaling-wrap">
-            <p class="wg-mini__label">Betalen</p>
-            <label class="wg-option wg-option--small"><input type="radio" name="betaling" value="maand" checked><span class="wg-option__body"><strong>Per maand</strong> <span>Eerste 2 maanden vast, daarna maandelijks opzegbaar.</span></span><span class="wg-option__price">Standaard</span></label>
-            <label class="wg-option wg-option--small" id="jaar-optie"><input type="radio" name="betaling" value="jaar"><span class="wg-option__body"><strong>Per jaar</strong> <span>12 maanden.</span></span><span class="wg-option__price">10% korting</span></label>
+          <div class="wg-mini" id="extra-wrap">
+            <p class="wg-mini__label">Hoeveel nemen wij uit handen?</p>
+            <label class="wg-option wg-option--small"><input type="radio" name="extra" value="geen" checked><span class="wg-option__body"><strong>Ik bel zelf</strong> <span>Je krijgt de reacties met video en kiest zelf wie je belt.</span></span><span class="wg-option__price">Inbegrepen</span></label>
+            <label class="wg-option wg-option--small"><input type="radio" name="extra" value="voorselectie"><span class="wg-option__body"><strong>Wij selecteren voor</strong> <span>WhatsApp stelt de eerste vragen. Jij spreekt alleen wie past.</span></span><span class="wg-option__price" data-x="voorselectie">+&euro;399</span></label>
+            <label class="wg-option wg-option--small"><input type="radio" name="extra" value="handtekening"><span class="wg-option__body"><strong>Tot de handtekening</strong> <span>Voorselectie, gesprekken plannen, aanbod en contract. Jij voert het laatste gesprek. Beperkt aantal plekken per maand.</span></span><span class="wg-option__price" data-x="handtekening">+&euro;1.050</span></label>
             <div class="wg-qty"><label for="aantal">Aantal vacatures</label>
               <div class="wg-qty__ctrl"><button type="button" data-step="-1" aria-label="Minder">&minus;</button><input id="aantal" name="aantal" type="number" min="1" max="20" value="1" inputmode="numeric"><button type="button" data-step="1" aria-label="Meer">+</button></div></div>
           </div>
           <div class="wg-mini">
             <p class="wg-mini__label">Beeld</p>
             <label class="wg-option wg-option--small"><input type="radio" name="beeld" value="eigen" checked><span class="wg-option__body"><strong>Eigen beeld</strong></span><span class="wg-option__price">Inbegrepen</span></label>
-            <label class="wg-option wg-option--small"><input type="radio" name="beeld" value="wij"><span class="wg-option__body"><strong>Wij maken het, op locatie</strong></span><span class="wg-option__price">&euro;3.000</span></label>
+            <label class="wg-option wg-option--small"><input type="radio" name="beeld" value="wij"><span class="wg-option__body"><strong>Wij maken het, op locatie</strong></span><span class="wg-option__price" data-beeld>&euro;3.000</span></label>
                       </div>
         </fieldset>
 
@@ -53,7 +53,7 @@ bodyClass: "page wg-page"
             <label>Werkplaats of regio<input name="plaats" required placeholder="Bijvoorbeeld Utrecht"></label>
             <label>Salaris per maand<input name="salaris" required placeholder="Bijvoorbeeld &euro;3.000 tot &euro;3.800"></label>
             <label>Uren per week<input name="uren" required placeholder="Bijvoorbeeld 32 tot 40"></label>
-            <label class="wg-fields__wide">Drie harde eisen <small>Hiermee schrijven we samen op wat een geschikte monteur is</small><input name="eisen" required placeholder="Bijvoorbeeld rijbewijs B, MBO 3 elektro, max 30 km reistijd"></label>
+            <label class="wg-fields__wide">Welke opleiding of ervaring is nodig? <small>Een monteur telt mee als hij opleiding of minimaal 1 jaar ervaring heeft, binnen 45 minuten woont, zijn salariswens past en hij bereikbaar is. Houd het bij wat echt moet.</small><input name="eisen" required placeholder="Bijvoorbeeld MBO 2 installatietechniek of 1 jaar ervaring"></label>
             <label class="wg-fields__wide">Waarom is werken bij jullie goed? <small>Wat zeggen je beste mensen als een vriend het vraagt?</small><textarea name="waarom" rows="4" required></textarea></label>
           </div>
           <div id="upload-wrap" class="wg-fields">
@@ -82,7 +82,7 @@ bodyClass: "page wg-page"
           </div>
           <div class="wg-next">
             <p class="wg-mini__label">Zo gaat het verder</p>
-            <p class="wg-next__step"><b class="wg-next__n">1</b><span><strong>Opdrachtbevestiging direct in je mail.</strong> Alles wat je hebt ingevuld op een rij, ook wat een geschikte monteur is. Dat is de afspraak.</span></p>
+            <p class="wg-next__step"><b class="wg-next__n">1</b><span><strong>Opdrachtbevestiging direct in je mail.</strong> Alles wat je hebt ingevuld op een rij, ook de basiseisen waar een monteur aan voldoet. Dat is de afspraak.</span></p>
             <p class="wg-next__step"><b class="wg-next__n">2</b><span><strong>Jij keurt je vacaturepagina goed.</strong> Binnen 3 werkdagen zie je je werkgeverspagina en de advertenties. E&eacute;n ronde feedback zit erin.</span></p>
             <p class="wg-next__step"><b class="wg-next__n">3</b><span><strong>Factuur met betaallink</strong> na je akkoord. Betalen met iDEAL kan direct.</span></p>
             <p class="wg-next__step"><b class="wg-next__n">4</b><span><strong>Binnen 5 werkdagen live.</strong> Daarna kiezen monteurs jou.</span></p>
@@ -101,7 +101,7 @@ bodyClass: "page wg-page"
           <li>Nu nog niets betalen</li>
           <li>Eerst goedkeuren, dan betalen</li>
           <li>Geen kosten per aanname</li>
-          <li>Na 2 maanden maandelijks opzegbaar</li>
+          <li>Monteurs: geen 3 in 30 dagen, dan de helft terug</li>
         </ul>
         <p class="wg-summary__small">Alle prijzen excl. btw. Vragen? Bel <a href="tel:+31850607714">085 0607 714</a>.</p>
       </aside>
