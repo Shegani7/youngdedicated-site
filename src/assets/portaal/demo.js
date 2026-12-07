@@ -14,7 +14,7 @@
     { id: 'org-retail', name: 'Demo Elektrotechniek' }
   ];
   var vacancies = [
-    { id: 'vac-walsem', pakket: 'versneld', organization_id: 'org-walsem', title: 'Montagemonteur kachels', location: 'Rhenen', status: 'live', plan: 'jaar',
+    { id: 'vac-walsem', pakket: 'versneld', budget_plafond_cents: 120000, organization_id: 'org-walsem', title: 'Montagemonteur kachels', location: 'Rhenen', status: 'live', plan: 'jaar',
       start_date: dateOnly(now - 23 * DAY), end_date: null, page_url: 'https://www.youngdedicated.nl/vacatures/', target_qualified: 5, branch: 'Montage', contact: 'Erik van Walsem',
       qa: { 'Ervaring met montage': ['Ja, meer dan 3 jaar', 'Ja, 1 tot 3 jaar', 'Een beetje', 'Nee, wel handig'], 'Rijbewijs B': ['Ja', 'Ja', 'Nee'], 'Wanneer kun je starten': ['Direct', 'Binnen een maand', 'Na opzegtermijn'] },
       must: [{ label: 'Rijbewijs B', q: 'Rijbewijs B', ok: '^Ja' }, { label: 'Ervaring met montage', q: 'Ervaring met montage', ok: '^Ja' }, { label: 'Start binnen een maand', q: 'Wanneer kun je starten', ok: 'Direct|Binnen' }] },
@@ -178,6 +178,17 @@
     { kanaal: 'indeed', sollicitanten: 86, aangenomen: 2, vacatures: 4, vacaturedagen: 2178 },
     { kanaal: 'sites', sollicitanten: 110, aangenomen: 0, vacatures: 4, vacaturedagen: 2895 }
   ] };
+  /* Wervingsmotor: voorbeeldacties en blijverssignalen. */
+  var acties = [
+    { id: 'wa1', organization_id: 'org-walsem', vacancy_id: 'vac-walsem', soort: 'test', bedrag_cents: 15000, status: 'klaar', aangevraagd_naam: 'Ransder Shegani', created_at: iso(now - 16 * DAY),
+      uitkomst: 'Dag 7: Instagram gaf 9 sollicitanten, 3 geschikt (€17 per sollicitant). Indeed 2, geen geschikte. Indeed gestopt, Instagram opgeschaald.' },
+    { id: 'wa2', organization_id: 'org-walsem', vacancy_id: 'vac-walsem', soort: 'opschalen', bedrag_cents: 15000, status: 'loopt', aangevraagd_naam: 'Ransder Shegani', created_at: iso(now - 8 * DAY),
+      uitkomst: 'Extra €150 op Instagram, 14 dagen. Nieuwe advertentie met de bus van de zaak loopt ernaast.' }
+  ];
+  var blijvers = { 'org-walsem': [
+    { moment: '1w', signaal: 'goed', thema: [] }, { moment: '1m', signaal: 'let_op', thema: ['reistijd', 'begeleiding'] },
+    { moment: '3m', signaal: 'goed', thema: [] }, { moment: '6m', signaal: 'goed', thema: [] }
+  ] };
   /* Vacature in 2 minuten: voorbeelduitkomst zoals de AI hem teruggeeft. */
   function studio(inv) {
     var f = (inv && (inv.functie || '').trim()) || 'Servicemonteur warmtepompen';
@@ -204,6 +215,6 @@
     };
   }
 
-  window.YD_DEMO = { names: { first: first, last: last, cities: cities, sources: sources }, orgs: orgs, vacancies: vacancies, budget: budget, stats: stats, apps: apps, events: events, pool: pool, talent: talent, placements: placements, cockpit: cockpit, kanaal: kanaal, studio: studio,
+  window.YD_DEMO = { names: { first: first, last: last, cities: cities, sources: sources }, orgs: orgs, vacancies: vacancies, budget: budget, stats: stats, apps: apps, events: events, pool: pool, talent: talent, placements: placements, cockpit: cockpit, kanaal: kanaal, studio: studio, acties: acties, blijvers: blijvers,
     profile: { full_name: 'Ransder', role: 'yd_admin', organization_id: null } };
 })();

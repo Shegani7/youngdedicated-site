@@ -163,6 +163,26 @@
         ret_ja: 2, ret_n: 2, antwoord_n: sp.n, antwoord: sp.n, score: Math.round(60 * bu / sp.n + 40), keurmerk: sp.n >= 5 && bu / sp.n >= 0.8, topwerkgever: false, regio: { werkgevers: 14, pct_binnen_uur: 38, mediaan_uren: 6.5, score: 51 } });
     },
     studioStart: function (inv) { S.demoStudio = { t: Date.now(), inv: inv }; return Promise.resolve('demo'); },
+    acties: function (org) { var D = window.YD_DEMO; D.acties = D.acties || []; return Promise.resolve(D.acties.filter(function (a) { return a.organization_id === org; })); },
+    blijvers: function (org) {
+      var a = S.apps.find(function (x) { return x.stage === 'aangenomen' && x.stage_changed_at; }), D = { '1w': 7, '1m': 30, '3m': 91, '6m': 182 };
+      if (!a) return Promise.resolve([]);
+      if (Date.now() - new Date(a.stage_changed_at) < 40 * 864e5) a.stage_changed_at = new Date(Date.now() - 40 * 864e5).toISOString();
+      return Promise.resolve(((window.YD_DEMO.blijvers || {})[org] || []).map(function (b) {
+        var due = new Date(a.stage_changed_at).getTime() + D[b.moment] * 864e5, gedaan = due < Date.now();
+        return { application_id: a.id, moment: b.moment, due_at: new Date(due).toISOString(), verstuurd_at: gedaan ? new Date(due).toISOString() : null, beantwoord_at: gedaan ? new Date(due + 864e5).toISOString() : null, signaal: gedaan ? b.signaal : null, thema: gedaan ? b.thema : [] };
+      }));
+    },
+    actieAanvragen: function (vacId, soort, bedrag, params) {
+      var D = window.YD_DEMO; D.acties = D.acties || [];
+      var v = vac(vacId), open = openBedrag(vacId);
+      if (D.acties.some(function (a) { return a.vacancy_id === vacId && a.soort === soort && a.status === 'aangevraagd'; })) return Promise.reject(new Error('deze actie staat al klaar, we pakken hem op'));
+      if (v.budget_plafond_cents != null && bedrag && vacSpend(vacId) + open + bedrag > v.budget_plafond_cents) return Promise.reject(new Error('dit gaat boven je plafond; verhoog het plafond of kies een kleiner bedrag'));
+      var a = { id: 'wa' + Date.now(), organization_id: S.orgId, vacancy_id: vacId, soort: soort, bedrag_cents: bedrag, params: params, status: 'aangevraagd', aangevraagd_naam: S.profile.full_name, created_at: new Date().toISOString() };
+      D.acties.unshift(a); return Promise.resolve(a);
+    },
+    actieBijwerken: function () { return Promise.resolve(); },
+    plafond: function () { return Promise.resolve(); },
     studioGet: function () { var d = S.demoStudio; return Promise.resolve(Date.now() - d.t > 2500 ? { status: 'klaar', uitkomst: window.YD_DEMO.studio(d.inv) } : { status: 'bezig' }); },
     signOut: function () { sessionStorage.removeItem('yd-demo'); location.href = '/portaal/'; }
   } : {
@@ -281,6 +301,17 @@
         return r.data;
       });
     },
+    acties: function (org) { return sb.from('wervingsacties').select('*').eq('organization_id', org).order('created_at', { ascending: false }).limit(200).then(function (r) { if (r.error) throw r.error; return r.data || []; }); },
+    blijvers: function (org) { return sb.rpc('blijvers_overzicht', { p_org: org }).then(function (r) { if (r.error) throw r.error; return r.data || []; }); },
+    actieAanvragen: function (vacId, soort, bedrag, params) {
+      return sb.rpc('wervingsactie_aanvragen', { p_vac: vacId, p_soort: soort, p_bedrag: bedrag, p_params: params }).then(function (r) {
+        if (r.error || !r.data) throw r.error || new Error('Dat lukte niet.');
+        try { fetch('https://shegani.app.n8n.cloud/webhook/yd-actie', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: r.data }), keepalive: true }); } catch (e) {}
+        return sb.from('wervingsacties').select('*').eq('id', r.data).single().then(function (x) { if (x.error) throw x.error; return x.data; });
+      });
+    },
+    actieBijwerken: function (id, st, uit) { return sb.rpc('wervingsactie_bijwerken', { p_id: id, p_status: st, p_uitkomst: uit || null }).then(function (r) { if (r.error) throw r.error; }); },
+    plafond: function (vacId, cents) { return sb.rpc('budget_plafond_zetten', { p_vac: vacId, p_cents: cents }).then(function (r) { if (r.error) throw r.error; }); },
     studioGet: function (id) { return sb.from('vacature_studio').select('status,uitkomst,fout').eq('id', id).maybeSingle().then(function (r) { if (r.error) throw r.error; return r.data; }); },
     signOut: function () { sb.auth.signOut().then(function () { location.href = '/portaal/'; }); }
   };
@@ -386,6 +417,7 @@
     if (cr.credit) h += '<div class="card section cashback"><div><p class="card__label">Cashback</p><b>' + eur(cr.credit) + ' tegoed</b><p class="hint">Een kandidaat die niet bij jou paste, is via ons netwerk elders aangenomen. Je tegoed gaat automatisch van je volgende vacature af.</p></div></div>';
     h += '<div class="section"><h2>' + (selYD ? 'Deze mensen bellen wij' : 'Bel deze mensen') + '</h2>' + (fresh.length ? '<div class="list">' + fresh.map(function (a) { return personRow(a, true); }).join('') + '</div>' : '<div class="card empty"><strong>Lekker bezig.</strong>Nieuwe sollicitanten verschijnen hier direct.</div>') + '</div>';
     h += scoreCard();
+    loadMotor(); h += blijversAlert();
     var dueRet = S.apps.map(function (a) { return { a: a, m: retDue(a) }; }).filter(function (x) { return x.m; });
     if (dueRet.length) h += '<div class="section"><h2>Even checken</h2><div class="grid grid-2">' + dueRet.map(function (x) { return retCard(x.a, x.m); }).join('') + '</div></div>';
     var gs = (S.gesprekken || []).filter(function (g) { return (g.status === 'bevestigd' && new Date(g.starts_at) > new Date(Date.now() - 2 * 36e5)) || g.status === 'ander_moment' || g.status === 'afgezegd' && hoursSince(g.updated_at) < 72 || g.status === 'aangeboden'; })
@@ -450,7 +482,7 @@
     var totS = 0, totA = 0; Object.keys(by).forEach(function (k) { totS += by[k].sollicitanten || 0; totA += by[k].aangenomen || 0; });
     var baseRate = totS >= 50 && totA ? totA / totS : 0.01;
     var rows = Object.keys(KA).map(function (key) {
-      var c = KA[key], d = by[key] || {}, n = d.sollicitanten || 0, r = { key: key, naam: c.naam, betaald: c.betaald, n: n, inzet: 0 };
+      var c = KA[key], d = by[key] || {}, n = d.sollicitanten || 0, r = { key: key, naam: c.naam, betaald: c.betaald, n: n, inzet: 0, blijf: d.retentie_bekend ? [d.blijvers || 0, d.retentie_bekend] : null };
       r.rateGemeten = n >= 50; r.rate = r.rateGemeten ? (d.aangenomen || 0) / n : baseRate;
       if (c.betaald) {
         if (d.leads >= 50 && d.spend_cents) { var g = d.spend_cents / d.leads; r.cps = [Math.max(500, Math.min(d.cpl_min || g, g * 0.7)), g * 1.5]; r.kostenGemeten = true; }
@@ -492,7 +524,7 @@
         '<td class="r">' + (r.soll ? r.soll[0] + ' tot ' + r.soll[1] : '·') + '</td>' +
         '<td class="r">' + (r.rateGemeten ? per100 : '±' + per100) + '</td>' +
         '<td class="r">' + (r.betaald ? (r.cpa ? eurR(r.cpa) : 'nog onbekend') : 'gratis') + '</td>' +
-        '<td><b>' + r.zeker + '</b><br><small class="hint">' + esc(r.waarom) + '</small></td></tr>';
+        '<td><b>' + r.zeker + '</b><br><small class="hint">' + esc(r.waarom) + (r.blijf ? ', na 3 maanden nog in dienst: ' + r.blijf[0] + ' van ' + r.blijf[1] : '') + '</small></td></tr>';
     }).join('');
     return '<div class="card section ka"><div class="ka__head"><div><p class="card__label">' + esc(opts.label || 'Kanaaladvies vooraf') + '</p><p class="ka__q">' + esc(opts.vraag || 'Waar vind je deze monteur?') + '</p></div>' +
       '<div class="chips ka__b" role="group" aria-label="Testbudget voor 14 dagen">' + BUDGETS.map(function (b) { return '<button class="chip" data-action="kbudget" data-v="' + b + '" aria-pressed="' + (b === B) + '">' + eur(b) + '</button>'; }).join('') + '</div></div>' +
@@ -573,6 +605,100 @@
         }).catch(function () {});
       }, 2500);
     }).catch(function (e) { S.studio.step = 'fout'; S.studio.err = (e && e.message) || null; render(); });
+  }
+  /* ---------- wervingsmotor: budgetpot (fase 2), blijvers (fase 3), wervingsacties met één tik (fase 4) ---------- */
+  var ACTIE = {
+    test: ['Testtranche', 'We zetten de test klaar volgens het kanaaladvies.'],
+    opschalen: ['Opschalen', 'Meer budget op het kanaal dat nu de beste sollicitanten geeft.'],
+    pauzeren: ['Pauzeren', 'Betaalde advertenties stoppen. Gratis kanalen blijven aan.'],
+    herstarten: ['Herstarten', 'Advertenties weer aan, met wat we geleerd hebben.'],
+    nieuwe_advertentie: ['Nieuwe advertentie testen', 'Een nieuw beeld of nieuwe tekst naast de huidige, de beste wint.'],
+    pool_uitnodigen: ['Monteurs uit de pool uitnodigen', 'Monteurs uit onze pool die passen krijgen je vacature.'],
+    oude_sollicitanten: ['Oude sollicitanten opnieuw benaderen', 'Wie eerder solliciteerde en nog zoekt, krijgt een bericht.'],
+    vacature_verbeteren: ['Vacature verbeteren', 'We herschrijven je vacature op de fixpunten.']
+  };
+  var A_STATUS = { aangevraagd: 'Aangevraagd', goedgekeurd: 'Goedgekeurd', loopt: 'Loopt', klaar: 'Klaar', afgewezen: 'Niet gedaan' };
+  function isAdmin() { return demo ? S.as === 'yd' : !!(S.profile && S.profile.role === 'yd_admin'); }
+  function loadMotor() {
+    if (S.motorOrg === S.orgId) return; S.motorOrg = S.orgId; S.acties = null; S.blijvers = null;
+    Promise.all([api.acties(S.orgId), api.blijvers(S.orgId)]).then(function (r) { S.acties = r[0] || []; S.blijvers = r[1] || []; render(); })
+      .catch(function () { S.acties = S.acties || []; S.blijvers = S.blijvers || []; render(); });
+  }
+  function vacSpend(vacId) { return S.stats.filter(function (s) { return s.vacancy_id === vacId; }).reduce(function (t, s) { return t + (s.spend_cents || 0); }, 0); }
+  function openBedrag(vacId) { return (S.acties || []).filter(function (a) { return a.vacancy_id === vacId && /aangevraagd|goedgekeurd|loopt/.test(a.status); }).reduce(function (t, a) { return t + (a.bedrag_cents || 0); }, 0); }
+  function potCard(v) {
+    var besteed = vacSpend(v.id), open = openBedrag(v.id), pl = v.budget_plafond_cents, edit = S.potEdit === v.id;
+    var ruimte = pl == null ? null : Math.max(0, pl - besteed - open);
+    var pB = pl ? Math.min(100, besteed / pl * 100) : 0, pO = pl ? Math.min(100 - pB, open / pl * 100) : 0;
+    return '<div class="card section pot"><div class="pot__head"><div><p class="card__label">Budgetpot</p><p class="big">' + (pl == null ? eur(besteed) + ' <small>besteed, geen plafond</small>' : eur(ruimte) + ' <small>ruimte van ' + eur(pl) + '</small>') + '</p></div>' +
+      (edit ? '' : '<button class="btn btn--ghost btn--sm" data-action="potedit" data-id="' + v.id + '">' + (pl == null ? 'Plafond instellen' : 'Plafond wijzigen') + '</button>') + '</div>' +
+      (pl ? '<div class="pot__bar" role="img" aria-label="' + eur(besteed) + ' besteed, ' + eur(open) + ' aangevraagd, ' + eur(ruimte) + ' ruimte"><span class="pot__b" style="width:' + pB.toFixed(1) + '%"></span><span class="pot__o" style="width:' + pO.toFixed(1) + '%"></span></div>' : '') +
+      '<div class="pot__legend"><span><i class="dot" style="background:#111"></i>Besteed <b>' + eur(besteed) + '</b></span><span><i class="dot" style="background:#d1b75c"></i>Aangevraagd <b>' + eur(open) + '</b></span>' + (pl != null ? '<span><i class="dot" style="background:#e7e4da"></i>Ruimte <b>' + eur(ruimte) + '</b></span>' : '') + '</div>' +
+      (edit ? '<div class="pot__edit"><label for="pot-in">Maximaal mediabudget voor deze vacature</label><div class="row"><input id="pot-in" type="number" min="0" step="50" inputmode="numeric" value="' + (pl != null ? Math.round(pl / 100) : '') + '" placeholder="Bijvoorbeeld 900"><button class="btn btn--gold btn--sm" data-action="potsave" data-id="' + v.id + '">Opslaan</button><button class="btn btn--ghost btn--sm" data-action="potclear" data-id="' + v.id + '">Geen plafond</button></div></div>' : '') +
+      '<p class="hint" style="margin-top:12px">Jij bepaalt het plafond. Wij zetten geld alleen in met tests van ' + eur(15000) + ' tot ' + eur(60000) + ', en schalen pas op als er goede sollicitanten uit komen. Boven je plafond gaat niets.</p></div>';
+  }
+  function actiesCard(v) {
+    var mine = (S.acties || []).filter(function (a) { return a.vacancy_id === v.id; });
+    var lopend = function (s) { return mine.some(function (a) { return a.soort === s && a.status === 'aangevraagd'; }); };
+    var live = v.status === 'live';
+    var knoppen = [['opschalen', 'Opschalen met ' + eur(15000)], [live ? 'pauzeren' : 'herstarten', live ? 'Pauzeren' : 'Herstarten'], ['nieuwe_advertentie'], ['pool_uitnodigen'], ['oude_sollicitanten'], ['vacature_verbeteren']];
+    var h = '<div class="card section acts"><p class="card__label">Wervingsacties</p><p class="hint" style="margin:-4px 0 14px">Eén tik is genoeg. Wij zetten het klaar en je ziet hieronder wat we deden. Kost iets geld, dan gaat het pas live na jouw akkoord.</p><div class="acts__grid">' +
+      knoppen.map(function (k) {
+        var s = k[0], A = ACTIE[s], wacht = lopend(s);
+        return '<button class="act" data-action="actie" data-soort="' + s + '" data-id="' + v.id + '"' + (wacht ? ' disabled' : '') + '><b>' + esc(k[1] || A[0]) + '</b><span>' + esc(wacht ? 'Aangevraagd, we pakken hem op.' : A[1]) + '</span></button>';
+      }).join('') + '</div>';
+    h += '<p class="card__label" style="margin-top:22px">Wat we deden</p>';
+    h += mine.length ? '<ol class="tl">' + mine.map(function (a) {
+      var A = ACTIE[a.soort] || [a.soort];
+      return '<li class="tl__i tl__i--' + a.status + '"><div class="tl__top"><b>' + esc(A[0]) + (a.bedrag_cents ? ' · ' + eur(a.bedrag_cents) : '') + '</b><span class="pill pill--' + (a.status === 'klaar' || a.status === 'loopt' ? 'live' : a.status === 'afgewezen' ? 'gepauzeerd' : 'concept') + '">' + A_STATUS[a.status] + '</span></div>' +
+        '<p class="hint">' + fdate(a.created_at) + (a.aangevraagd_naam ? ', aangevraagd door ' + esc(a.aangevraagd_naam) : '') + '</p>' +
+        (a.uitkomst ? '<p>' + esc(a.uitkomst) + '</p>' : a.status === 'aangevraagd' ? '<p class="hint">We kijken er binnen een werkdag naar.</p>' : '') +
+        (isAdmin() ? '<div class="tl__admin"><input type="text" id="au-' + a.id + '" placeholder="Wat we deden (ziet de klant)" value="' + esc(a.uitkomst || '') + '"><div class="row">' +
+          ['goedgekeurd', 'loopt', 'klaar', 'afgewezen'].map(function (st) { return '<button class="btn btn--ghost btn--sm" data-action="actiestatus" data-id="' + a.id + '" data-v="' + st + '"' + (a.status === st ? ' aria-pressed="true"' : '') + '>' + A_STATUS[st] + '</button>'; }).join('') + '</div></div>' : '') + '</li>';
+    }).join('') + '</ol>' : '<p class="hint">Nog geen acties. Na dag 7 kijken we naar je sollicitanten en zetten we hier wat we doen.</p>';
+    return h + '</div>';
+  }
+  /* Blijvers: de monteur krijgt na 1 week en 1, 3 en 6 maanden een korte check. De werkgever ziet het signaal, nooit de woorden. */
+  var MOMENTEN = [['1w', '1 week'], ['1m', '1 mnd'], ['3m', '3 mnd'], ['6m', '6 mnd']];
+  var SIGNAAL = { goed: ['Gaat goed', 'ok'], let_op: ['Let op', 'warn'], risico: ['Aandacht nodig', 'risk'] };
+  var COACH = {
+    reistijd: ['Reistijd', 'De reistijd valt zwaar. Bespreek een andere startplek, eerder vrij op vrijdag, of de bus mee naar huis.'],
+    afspraken: ['Afspraken', 'Iets klopt niet met wat is afgesproken (salaris, uren of bus). Loop de afspraken uit het gesprek samen na en zet ze op papier.'],
+    werk: ['Het werk', 'Het werk is anders dan verwacht. Vraag welk werk je nieuwe collega meer of minder wil doen en kijk wat kan.'],
+    begeleiding: ['Uitleg en hulp', 'Er is te weinig uitleg. Koppel je nieuwe collega aan een vaste maat en plan elke week een kwartier.'],
+    spullen: ['Spullen', 'Gereedschap, kleding of bus is niet op orde. Dat is snel te fixen en zegt veel.']
+  };
+  function blijversVan(appId) { return (S.blijvers || []).filter(function (b) { return b.application_id === appId; }); }
+  function blijverLaatste(appId) { return blijversVan(appId).filter(function (b) { return b.signaal; }).sort(function (a, b) { return new Date(b.beantwoord_at) - new Date(a.beantwoord_at); })[0] || null; }
+  function blijversCard(vacId) {
+    var hired = S.apps.filter(function (a) { return a.stage === 'aangenomen' && (!vacId || a.vacancy_id === vacId); });
+    if (!hired.length) return '';
+    var h = '<div class="card section blij"><p class="card__label">Blijvers</p><p class="hint" style="margin:-4px 0 14px">Na 1 week en na 1, 3 en 6 maanden vragen wij je nieuwe collega kort hoe het gaat. Jij ziet alleen het signaal, nooit de woorden. Zo hoor je eerlijk wat er speelt en stuur je op tijd bij.</p>';
+    h += hired.map(function (a) {
+      var l = blijversVan(a.id), last = blijverLaatste(a.id);
+      var dots = MOMENTEN.map(function (m) {
+        var b = l.find(function (x) { return x.moment === m[0]; });
+        var cls = b && b.signaal ? SIGNAAL[b.signaal][1] : b && b.verstuurd_at ? 'sent' : 'todo';
+        var tip = b && b.signaal ? SIGNAAL[b.signaal][0] : b && b.verstuurd_at ? 'Gevraagd, nog geen antwoord' : b ? 'Gepland ' + dday(b.due_at) : 'Gepland';
+        return '<span class="bd bd--' + cls + '" title="' + esc(m[1] + ': ' + tip) + '"><i></i>' + m[1] + '</span>';
+      }).join('');
+      var tips = last && last.signaal !== 'goed' ? (last.thema || []).filter(function (t) { return COACH[t]; }).map(function (t) { return '<p class="coach"><b>' + COACH[t][0] + '.</b> ' + COACH[t][1] + '</p>'; }).join('') : '';
+      if (last && last.signaal === 'risico' && !tips) tips = '<p class="coach"><b>Bel deze week.</b> Er speelt iets. Vraag open hoe het gaat en wat er beter kan. Wat er precies gezegd is, blijft bij ons.</p>';
+      return '<div class="blij__r"><div class="blij__p"><b>' + esc(name(a)) + '</b><span class="hint">Aangenomen ' + (a.stage_changed_at ? dday(a.stage_changed_at) : '') + '</span>' +
+        (last ? '<span class="sig sig--' + SIGNAAL[last.signaal][1] + '">' + SIGNAAL[last.signaal][0] + '</span>' : '') + '</div><div class="blij__d">' + dots + '</div>' + tips + '</div>';
+    }).join('');
+    return h + '</div>';
+  }
+  function blijversAlert() {
+    var risk = S.apps.filter(function (a) { var l = blijverLaatste(a.id); return a.stage === 'aangenomen' && l && l.signaal !== 'goed' && hoursSince(l.beantwoord_at) < 24 * 30; });
+    if (!risk.length) return '';
+    return '<div class="card section blij blij--alert"><p class="card__label">Blijvers</p><p><b>' + (risk.length === 1 ? esc(name(risk[0])) + ' heeft' : risk.length + ' nieuwe collega\'s hebben') + ' aandacht nodig.</b> Kijk bij de vacature wat er speelt en wat je kunt doen.</p>' +
+      '<p><a class="btn btn--ghost btn--sm" href="#/vacatures/' + risk[0].vacancy_id + '">Bekijk</a></p></div>';
+  }
+  function actieAanvragen(vacId, soort, bedrag, params) {
+    return api.actieAanvragen(vacId, soort, bedrag || 0, params || {}).then(function (a) {
+      S.acties = [a].concat(S.acties || []); toast('Aangevraagd. We zetten het klaar en melden het hier.'); render();
+    }).catch(function (e) { var m = (e && e.message) || 'Dat lukte niet. Probeer het opnieuw.'; toast(m.charAt(0).toUpperCase() + m.slice(1) + '.'); render(); });
   }
   function chartMonthly(vacId) {
     var ds = S.stats.filter(function (s) { return vacId === 'all' || s.vacancy_id === vacId; }).map(function (s) { return s.date; }).sort();
@@ -663,7 +789,12 @@
       journeyHint(v, steps) + '</div>' + (pakketOf(v) ? pakketCard(v) + afspraakCard(v) : v.status === 'live' ? guarantee(v, m, day) : '');
     h += '<div class="kpis section"><div class="kpi"><span>Sollicitanten</span><b>' + m.apps + '</b></div><div class="kpi"><span>Geschikt</span><b>' + m.qual + '</b></div><div class="kpi"><span>Aangenomen</span><b>' + m.hired + '</b></div><div class="kpi"><span>Besteed</span><b>' + eur(m.spend) + '</b></div><div class="kpi kpi--hl"><span>Per geschikte kandidaat</span><b>' + (m.qual ? eur(m.cpq) : '–') + '</b></div></div>';
     h += costCard(v.id);
-    h += kanaalCard({ label: 'Kanaaladvies', vraag: 'Waar zet je de volgende test in?', cta: '<p class="row" style="margin-top:14px"><a class="btn btn--gold" href="mailto:team@youngdedicated.nl?subject=' + encodeURIComponent('Test aanvragen: ' + v.title + ' (' + eur(S.kBudget || BUDGETS[0]) + ')') + '">Vraag deze test aan</a><span class="hint">We zetten hem klaar, jij keurt eerst.</span></p>' });
+    loadMotor();
+    h += potCard(v);
+    var tWacht = (S.acties || []).some(function (a) { return a.vacancy_id === v.id && a.soort === 'test' && a.status === 'aangevraagd'; });
+    h += kanaalCard({ label: 'Kanaaladvies', vraag: 'Waar zet je de volgende test in?', cta: '<p class="row" style="margin-top:14px"><button class="btn btn--gold" data-action="ktest" data-id="' + v.id + '"' + (tWacht ? ' disabled' : '') + '>' + (tWacht ? 'Test aangevraagd' : 'Vraag deze test aan (' + eur(S.kBudget || BUDGETS[0]) + ')') + '</button><span class="hint">We zetten hem klaar, jij keurt eerst. Na 7 dagen zie je hier wat hij opleverde.</span></p>' });
+    h += actiesCard(v);
+    h += blijversCard(v.id);
     var ch = v.channels || [];
     if (ch.length) {
       var tot = ch.reduce(function (t, c) { return t + c.clicks; }, 0) || 1;
@@ -1290,6 +1421,15 @@
     if (act === 'close') { S.open = null; modal = null; return render(); }
     if (act === 'vac') { S.vacFilter = t.dataset.id; return render(); }
     if (act === 'kbudget') { S.kBudget = +t.dataset.v; return render(); }
+    if (act === 'ktest') { var kb = S.kBudget || BUDGETS[0], km = kanaalModel(S.kanaal, kb); t.disabled = true; return actieAanvragen(t.dataset.id, 'test', kb, { verdeling: km.paid.map(function (r) { return { kanaal: r.key, naam: r.naam, cents: r.inzet }; }), gratis: ['sites', 'gfj', 'pool'] }); }
+    if (act === 'actie') { var sr = t.dataset.soort; if (sr === 'vacature_verbeteren') { var vv = vac(t.dataset.id); S.studio = { step: 'invoer', mode: 'plak', inv: { tekst: vv.description || '' } }; actieAanvragen(t.dataset.id, sr, 0, {}); location.hash = '#/nieuw'; return; } t.disabled = true; return actieAanvragen(t.dataset.id, sr, sr === 'opschalen' ? 15000 : 0, {}); }
+    if (act === 'actiestatus') { var ai = document.getElementById('au-' + t.dataset.id), ax = (S.acties || []).find(function (x) { return x.id === t.dataset.id; }); return api.actieBijwerken(t.dataset.id, t.dataset.v, ai ? ai.value : null).then(function () { if (ax) { ax.status = t.dataset.v; if (ai && ai.value) ax.uitkomst = ai.value; } toast('Bijgewerkt.'); render(); }).catch(function (e) { toast((e && e.message) || 'Dat lukte niet.'); }); }
+    if (act === 'potedit') { S.potEdit = t.dataset.id; render(); var pi = document.getElementById('pot-in'); if (pi) pi.focus(); return; }
+    if (act === 'potsave' || act === 'potclear') {
+      var pv = vac(t.dataset.id), raw = act === 'potclear' ? '' : ((document.getElementById('pot-in') || {}).value || '').trim(), cents = raw === '' ? null : Math.round(parseFloat(raw.replace(',', '.')) * 100);
+      if (cents !== null && (isNaN(cents) || cents < 0)) { toast('Vul een bedrag in.'); return; }
+      return api.plafond(pv.id, cents).then(function () { pv.budget_plafond_cents = cents; S.potEdit = null; toast(cents === null ? 'Geen plafond meer.' : 'Plafond staat op ' + eur(cents) + '.'); render(); }).catch(function (e) { toast((e && e.message) || 'Dat lukte niet.'); });
+    }
     if (act === 'stmode') { studioKeep(); S.studio.mode = t.dataset.v; return render(); }
     if (act === 'stgo') {
       var inv = studioKeep();
