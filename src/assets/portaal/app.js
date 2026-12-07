@@ -104,6 +104,7 @@
   function intlPhone(p) { p = String(p || '').replace(/\D/g, ''); return p.charAt(0) === '0' ? '31' + p.slice(1) : p; }
   function toast(msg) { document.querySelectorAll('.toast').forEach(function (x) { x.remove(); }); var t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 2600); }
   var I = {
+    clip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg>',
     phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>',
     wa: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.8-1.1-4.6-4-4.8-4.2-.1-.2-1.1-1.5-1.1-2.9 0-1.4.7-2 1-2.3.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.6 2 1.1 1 2 1.3 2.3 1.4.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.7-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg>',
     mail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/></svg>',
@@ -150,7 +151,11 @@
     gesprekAanbieden: function (a, p) { var g = { id: 'g' + Date.now(), token: 'test', application_id: a.id, slots: p.slots, duur_min: p.duur, soort: p.soort, locatie: p.locatie, bericht: p.bericht, status: 'aangeboden', created_at: new Date().toISOString() }; (S.gesprekken = S.gesprekken || []).forEach(function (x) { if (x.application_id === a.id && x.status !== 'geannuleerd') x.status = 'vervangen'; }); S.gesprekken.push(g); if (a.stage === 'nieuw' || a.stage === 'gebeld') a.stage = 'gesprek'; return Promise.resolve(g); },
     gesprekAnnuleren: function (g) { g.status = 'geannuleerd'; return Promise.resolve(); },
     berichten: function (a) { return Promise.resolve((S.demoMsgs = S.demoMsgs || {})[a.id] || []); },
-    berichtVersturen: function (a, k, o, b) { var l = (S.demoMsgs = S.demoMsgs || {})[a.id] = S.demoMsgs[a.id] || []; l.push({ id: 'm' + Date.now(), kanaal: k, richting: 'uit', van_rol: 'werkgever', via: 'portaal', afzender_naam: S.profile.full_name, onderwerp: o, body: b, status: 'verstuurd', created_at: new Date().toISOString() }); return Promise.resolve(); },
+    berichtVersturen: function (a, k, o, b, bl) { var l = (S.demoMsgs = S.demoMsgs || {})[a.id] = S.demoMsgs[a.id] || []; var fs = (S.demoFiles || {})[a.id] || []; l.push({ id: 'm' + Date.now(), kanaal: k, richting: 'uit', van_rol: 'werkgever', via: 'portaal', afzender_naam: S.profile.full_name, onderwerp: o, body: b, status: 'verstuurd', bijlagen: (bl || []).map(function (id) { var f = fs.find(function (x) { return x.id === id; }); return { naam: f ? f.naam : 'bijlage' }; }), created_at: new Date().toISOString() }); return Promise.resolve(); },
+    bestanden: function (a) { return Promise.resolve(((S.demoFiles || {})[a.id] || []).slice().reverse()); },
+    bestandUpload: function (a, file) { var l = (S.demoFiles = S.demoFiles || {})[a.id] = S.demoFiles[a.id] || []; l.push({ id: 'f' + Date.now() + Math.random().toString(16).slice(2, 6), naam: file.name, mime: file.type, grootte: file.size, bron: 'werkgever', afzender_naam: S.profile.full_name, created_at: new Date().toISOString(), url: URL.createObjectURL(file) }); return Promise.resolve(); },
+    bestandUrl: function (f) { return Promise.resolve(f.url || null); },
+    bestandWeg: function (a, f) { var l = (S.demoFiles || {})[a.id] || []; var i = l.indexOf(l.find(function (x) { return x.id === f.id; })); if (i > -1) l.splice(i, 1); return Promise.resolve(); },
     pakketStop: function (v, undo) { var st = undo ? null : stopDate(v); v.opgezegd_per = st && st.toISOString(); return Promise.resolve(v.opgezegd_per); },
     pakketSet: function (v, p) { v.pakket_next = p; return Promise.resolve(); },
     team: function (org) { return Promise.resolve([{ voornaam: 'Sanne', achternaam: 'de Vries', email: 'sanne@voorbeeld.nl' }, { voornaam: 'Mark', achternaam: 'Jansen', email: 'mark@voorbeeld.nl' }]); },
@@ -280,9 +285,10 @@
         return api.gesprekken(S.orgId).then(function (l) { S.gesprekken = l; return r.data[0]; });
       });
     },
-    berichten: function (a) { return sb.from('candidate_messages').select('id,kanaal,richting,van_rol,via,afzender_naam,onderwerp,body,status,fout,created_at').eq('application_id', a.id).order('created_at').then(function (r) { return r.data || []; }); },
-    berichtVersturen: function (a, k, o, b) {
-      return sb.rpc('bericht_versturen', { p_app: a.id, p_kanaal: k, p_onderwerp: o || null, p_body: b }).then(function (r) {
+    berichten: function (a) { return sb.from('candidate_messages').select('id,kanaal,richting,van_rol,via,afzender_naam,onderwerp,body,status,fout,bijlagen,created_at').eq('application_id', a.id).order('created_at').then(function (r) { return r.data || []; }); },
+    berichtVersturen: function (a, k, o, b, bl) {
+      var args = { p_app: a.id, p_kanaal: k, p_onderwerp: o || null, p_body: b }; if (bl && bl.length) args.p_bijlagen = bl;
+      return sb.rpc('bericht_versturen', args).then(function (r) {
         if (r.error || !r.data) throw r.error || new Error('mislukt');
         try { fetch('https://shegani.app.n8n.cloud/webhook/yd-bericht', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: r.data }), keepalive: true }); } catch (e) {}
         if (!a.first_contact_at) a.first_contact_at = new Date().toISOString();
@@ -292,6 +298,17 @@
     pakketStop: function (v, undo) { return sb.rpc('pakket_opzeggen', { vid: v.id, undo: !!undo }).then(function (r) { if (r.error) throw r.error; v.pakket_stop = r.data; v.opgezegd_per = r.data; return r.data; }); },
     pakketSet: function (v, p) { return sb.rpc('pakket_wijzigen', { vid: v.id, p: p }).then(function (r) { if (r.error) throw r.error; v.pakket_next = p; }); },
     cv: function (path) { return sb.storage.from('cvs').createSignedUrl(path, 120).then(function (r) { return r.data && r.data.signedUrl; }); },
+    bestanden: function (a) { return sb.from('candidate_files').select('id,path,naam,mime,grootte,bron,afzender_naam,created_at').eq('application_id', a.id).order('created_at', { ascending: false }).then(function (r) { return r.data || []; }); },
+    bestandUpload: function (a, file) {
+      var safe = file.name.normalize('NFKD').replace(/[^\w.\-]+/g, '_').slice(-80) || 'bestand';
+      var path = a.organization_id + '/' + a.id + '/' + Date.now() + '-' + safe;
+      return sb.storage.from('bestanden').upload(path, file, { contentType: file.type || 'application/octet-stream', upsert: false }).then(function (r) {
+        if (r.error) throw r.error;
+        return sb.from('candidate_files').insert({ organization_id: a.organization_id, application_id: a.id, path: path, naam: file.name.slice(0, 200), mime: file.type || null, grootte: file.size, bron: 'werkgever', afzender_naam: S.profile.full_name || null });
+      }).then(function (r) { if (r.error) { sb.storage.from('bestanden').remove([path]); throw r.error; } });
+    },
+    bestandUrl: function (f) { return sb.storage.from('bestanden').createSignedUrl(f.path, 120, { download: false }).then(function (r) { return r.data && r.data.signedUrl; }); },
+    bestandWeg: function (a, f) { return sb.from('candidate_files').delete().eq('id', f.id).then(function (r) { if (r.error) throw r.error; return sb.storage.from('bestanden').remove([f.path]); }); },
     kanaal: function () { return sb.rpc('kanaaladvies_data').then(function (r) { if (r.error) throw r.error; return r.data; }); },
     score: function (org) { return sb.rpc('werkgever_score', { p_org: org }).then(function (r) { if (r.error) throw r.error; return r.data; }); },
     studioStart: function (inv) {
@@ -433,18 +450,21 @@
 
   function viewCandidates() {
     var list = scope(S.apps);
-    var h = '<h1>Kandidaten</h1><p class="sub">Sleep een kaart naar de volgende stap, of tik erop.</p>' + vacChips(true);
-    h += '<div class="board">' + STAGES.map(function (s) {
+    var sm = !!S.selMode, sel = S.sel || {}, nSel = Object.keys(sel).length;
+    var h = '<h1>Kandidaten</h1><p class="sub">' + (sm ? 'Tik op kandidaten om ze te kiezen. Tik op een kolomkop om de hele stap te kiezen.' : 'Sleep een kaart naar de volgende stap, of tik erop.') + '</p>' + vacChips(true);
+    h += '<p class="row"><button class="btn btn--ghost btn--sm" data-action="sel-mode">' + (sm ? 'Klaar met kiezen' : 'Meerdere kiezen') + '</button></p>';
+    h += '<div class="board' + (sm ? ' board--sel' : '') + '">' + STAGES.map(function (s) {
       var c = list.filter(function (a) { return a.stage === s.key; });
-      return '<div class="col" data-stage="' + s.key + '"><h3>' + s.label + ' <span>' + c.length + '</span></h3>' + c.map(function (a) {
-        return '<button class="kcard" draggable="true" data-action="open" data-id="' + a.id + '"><b>' + esc(name(a)) + '</b> ' + matchBadge(a) + '<small>' + esc(vac(a.vacancy_id).title || '') + ' · ' + ago(a.created_at) + '</small>' +
+      return '<div class="col" data-stage="' + s.key + '"><h3' + (sm && c.length ? ' role="button" tabindex="0" data-action="sel-col" data-stage="' + s.key + '"' : '') + '>' + s.label + ' <span>' + c.length + '</span></h3>' + c.map(function (a) {
+        return '<button class="kcard' + (sel[a.id] ? ' kcard--sel' : '') + '"' + (sm ? ' aria-pressed="' + !!sel[a.id] + '"' : ' draggable="true"') + ' data-action="' + (sm ? 'sel' : 'open') + '" data-id="' + a.id + '"><b>' + esc(name(a)) + '</b> ' + matchBadge(a) + '<small>' + esc(vac(a.vacancy_id).title || '') + ' · ' + ago(a.created_at) + '</small>' +
           (a.qualified ? '<br><span class="badge">Geschikt</span>' : '') + (s.key === 'nieuw' && hoursSince(a.created_at) > 24 ? '<br><span class="badge badge--gold">Wacht &gt; 24 uur</span>' : '') + '</button>';
       }).join('') + '</div>';
     }).join('') + '</div>';
     var ms = list.filter(function (a) { return a.stage === S.mStage; });
     h += '<div class="mobile-stages"><div class="chips">' + STAGES.map(function (s) {
       return '<button class="chip" data-action="mstage" data-id="' + s.key + '" aria-pressed="' + (S.mStage === s.key) + '">' + s.label + '<span class="n">' + list.filter(function (a) { return a.stage === s.key; }).length + '</span></button>';
-    }).join('') + '</div>' + (ms.length ? '<div class="list">' + ms.map(function (a) { return personRow(a, S.mStage === 'nieuw'); }).join('') + '</div>' : '<div class="card empty">Niemand in deze stap.</div>') + '</div>';
+    }).join('') + '</div>' + (sm && ms.length ? '<p><button class="btn btn--ghost btn--sm" data-action="sel-col" data-stage="' + S.mStage + '">Kies alle ' + ms.length + '</button></p>' : '') + (ms.length ? '<div class="list">' + ms.map(function (a) { var r = personRow(a, S.mStage === 'nieuw' && !sm); return sm ? r.replace('class="person"', 'class="person' + (sel[a.id] ? ' person--sel' : '') + '" aria-pressed="' + !!sel[a.id] + '"').replace('data-action="open"', 'data-action="sel"') : r; }).join('') + '</div>' : '<div class="card empty">Niemand in deze stap.</div>') + '</div>';
+    if (nSel) h += '<div class="bulkbar" role="region" aria-label="Gekozen kandidaten"><b>' + nSel + ' gekozen</b><button class="btn btn--red btn--sm" data-action="bulk-af">Afwijzen</button><button class="btn btn--ghost btn--sm" data-action="sel-clear">Wissen</button></div>';
     return h;
   }
 
@@ -1058,7 +1078,7 @@
     var bubbles = list.map(function (x) {
       var uit = x.richting === 'uit', who = uit ? (x.afzender_naam || 'Jij') : x.van_rol === 'onbekend' ? 'Onbekende afzender' : (c.first_name || 'Kandidaat');
       var meta = (x.kanaal === 'whatsapp' ? 'WhatsApp' : 'Mail') + ' · ' + who + (x.via === 'eigen_mail' ? ' (uit eigen mail)' : '') + ' · ' + fdate(x.created_at) + (ST[x.status] ? ' · ' + ST[x.status] : '');
-      return '<div class="tmsg ' + (uit ? 'tmsg--wg' : 'tmsg--m') + (x.status === 'fout' ? ' tmsg--fout' : '') + '">' + (x.onderwerp && x.kanaal === 'mail' ? '<b>' + esc(x.onderwerp) + '</b>' : '') + '<span class="tmsg__t">' + esc(x.body) + '</span><small>' + esc(meta) + '</small></div>';
+      return '<div class="tmsg ' + (uit ? 'tmsg--wg' : 'tmsg--m') + (x.status === 'fout' ? ' tmsg--fout' : '') + '">' + (x.onderwerp && x.kanaal === 'mail' ? '<b>' + esc(x.onderwerp) + '</b>' : '') + '<span class="tmsg__t">' + esc(x.body) + '</span>' + ((x.bijlagen || []).length ? '<span class="tmsg__bl">' + x.bijlagen.map(function (b) { return I.clip + esc(b.naam); }).join('<br>') + '</span>' : '') + '<small>' + esc(meta) + '</small></div>';
     }).join('');
     return '<div class="card berichten" id="berichten"><p class="card__label">Berichten</p>' +
       '<div class="tchat" id="bchat">' + (bubbles || '<p class="hint">Nog geen berichten. Alles wat je hier stuurt, en elk antwoord, ziet je hele team terug.</p>') + '</div>' +
@@ -1068,11 +1088,49 @@
       '<div class="row sjablonen">' + SJABLONEN.map(function (t) { return '<button class="chip chip--sm" data-action="msg-sjabloon" data-v="' + t.k + '">' + esc(t.l) + '</button>'; }).join('') + '</div>' +
       (k === 'mail' ? '<input class="plan__in" id="msg-onderwerp" data-msg="onderwerp" placeholder="Onderwerp" value="' + esc(m.onderwerp || '') + '">' : '') +
       '<textarea id="msg-body" data-msg="body" placeholder="' + (k === 'mail' ? 'Schrijf je mail' : 'Schrijf je WhatsApp-bericht') + '">' + esc(m.body || '') + '</textarea>' +
+      (k === 'mail' && (S.bestanden || []).length ? '<div class="row bijlagen"><span class="hint">Meesturen:</span>' + S.bestanden.slice(0, 8).map(function (f) { return '<button class="chip chip--sm" data-action="msg-bijlage" data-id="' + f.id + '" aria-pressed="' + ((m.bijlagen || []).indexOf(f.id) > -1) + '">' + I.clip + esc(kort(f.naam)) + '</button>'; }).join('') + '</div>' : '') +
       '<p><button class="btn btn--sm" data-action="msg-send">Verstuur ' + (k === 'mail' ? 'mail' : 'WhatsApp') + '</button></p>' +
       '<p class="hint">' + (k === 'mail' ? 'Gaat via YoungDedicated naar ' + esc(c.email || '') + '. Antwoordt de kandidaat, dan krijg jij een mail. Antwoord je daar vanuit je eigen mail op, dan komt dat ook hier te staan.' : 'Gaat via het WhatsApp-nummer van YoungDedicated naar ' + esc(c.phone || '') + '. Antwoorden komen hier binnen en je krijgt een mail.') + '</p></div>';
   }
   function loadBerichten(a) { if (!planLive(a)) return; api.berichten(a).then(function (l) { var ch = JSON.stringify(l) !== JSON.stringify(S.berichten); S.berichten = l; if (ch && S.open === a.id) { render(); var bc = document.getElementById('bchat'); if (bc) bc.scrollTop = bc.scrollHeight; } }).catch(function () {}); }
   setInterval(function () { if (!S.open || document.hidden) return; var a = S.apps.find(function (x) { return x.id === S.open; }); if (a && planLive(a)) loadBerichten(a); }, 20000);
+
+  /* ---------- bestanden (7 dec 2026): per kandidaat opslaan, bekijken en per mail meesturen ---------- */
+  function kort(n) { n = String(n || ''); return n.length > 28 ? n.slice(0, 18) + '…' + n.slice(-8) : n; }
+  function grootte(b) { return !b ? '' : b < 1048576 ? Math.max(1, Math.round(b / 1024)) + ' kB' : (b / 1048576).toFixed(1).replace('.', ',') + ' MB'; }
+  function bestandenCard(a) {
+    var c = a.candidate, fs = S.bestanden || [], m = S.msg || {};
+    var rows = (c.cv_path ? '<div class="bestand"><span class="bestand__i">' + I.clip + '</span><span class="bestand__m"><b>Cv</b><small>Bij de sollicitatie</small></span><span class="bestand__a"><button class="btn btn--ghost btn--sm" data-action="cv">Open</button></span></div>' : '') +
+      fs.map(function (f) {
+        var wie = f.bron === 'kandidaat' ? 'Van ' + (c.first_name || 'kandidaat') : (f.afzender_naam || 'Je team');
+        var mee = (m.bijlagen || []).indexOf(f.id) > -1;
+        return '<div class="bestand"><span class="bestand__i">' + I.clip + '</span><span class="bestand__m"><b title="' + esc(f.naam) + '">' + esc(kort(f.naam)) + '</b><small>' + esc(wie) + ' · ' + fdate(f.created_at) + (f.grootte ? ' · ' + grootte(f.grootte) : '') + '</small></span>' +
+          '<span class="bestand__a"><button class="btn btn--ghost btn--sm" data-action="f-open" data-id="' + f.id + '">Open</button>' +
+          (c.email ? '<button class="btn btn--ghost btn--sm" data-action="f-mee" data-id="' + f.id + '" aria-pressed="' + mee + '">' + (mee ? 'Gaat mee' : 'Meesturen') + '</button>' : '') +
+          (S.fDel === f.id ? '<button class="btn btn--red btn--sm" data-action="f-weg" data-id="' + f.id + '">Zeker weg?</button>' : '<button class="icon-btn" data-action="f-weg" data-id="' + f.id + '" aria-label="Verwijder ' + esc(f.naam) + '">' + I.close + '</button>') + '</span></div>';
+      }).join('');
+    return '<div class="card bestanden" id="bestanden"><p class="card__label">Bestanden</p>' + (rows || '<p class="hint">Nog geen bestanden. Stuurt de kandidaat iets mee in een mail, dan komt het hier vanzelf.</p>') +
+      '<p style="margin-top:12px"><label class="btn btn--ghost btn--sm file-btn">' + (S.fBusy ? 'Uploaden...' : '+ Bestand toevoegen') + '<input type="file" multiple data-action="f-upload" hidden' + (S.fBusy ? ' disabled' : '') + '></label></p>' +
+      '<p class="hint">Contract, diploma, rooster of foto. Max 15 MB per bestand. Alleen jouw team ziet ze.</p></div>';
+  }
+  function loadBestanden(a) { if (!planLive(a)) return; api.bestanden(a).then(function (l) { S.bestanden = l; if (S.open === a.id) render(); }).catch(function () {}); }
+
+  /* ---------- afwijzen in bulk (7 dec 2026) ---------- */
+  function bulkApps() { var sel = S.sel || {}; return S.apps.filter(function (a) { return sel[a.id]; }); }
+  function bulkMailbaar(a) { return planLive(a) && a.candidate.email && a.stage !== 'afgewezen'; }
+  function modalBulk() {
+    var l = bulkApps(), b = S.bulk || {}, mb = l.filter(bulkMailbaar);
+    if (b.klaar) return '<div class="scrim" data-action="bulk-close"></div><div class="modal" role="dialog" aria-modal="true" aria-label="Afgewezen"><h2>Klaar.</h2><p class="sub">' + b.klaar + '</p><button class="btn" data-action="bulk-close">Sluiten</button></div>';
+    return '<div class="scrim" data-action="bulk-close"></div><div class="modal modal--wide" role="dialog" aria-modal="true" aria-label="Afwijzen"><h2>' + l.length + (l.length === 1 ? ' kandidaat' : ' kandidaten') + ' afwijzen</h2>' +
+      '<p class="sub">' + esc(l.slice(0, 6).map(name).join(', ')) + (l.length > 6 ? ' en ' + (l.length - 6) + ' anderen' : '') + '</p>' +
+      (mb.length ? '<label class="check"><input type="checkbox" data-action="bulk-mail"' + (b.mail !== false ? ' checked' : '') + '> Stuur een nette afwijzing per mail (' + mb.length + ' van ' + l.length + ' met mailadres)</label>' +
+        (b.mail !== false ? '<label class="plan__l" for="bulk-tekst">Tekst. {voornaam} en {vacature} vullen we per kandidaat in.</label><textarea id="bulk-tekst" data-action="bulk-tekst" rows="8">' + esc(b.tekst) + '</textarea>' : '') : '<p class="hint">Geen mail: ' + (l.some(function (a) { return !planLive(a); }) ? 'berichten staan nog niet aan voor deze vacature.' : 'geen mailadressen bekend.') + '</p>') +
+      '<div class="row" style="margin-top:16px"><button class="btn btn--red" data-action="bulk-go">' + (b.busy ? 'Bezig... ' + b.busy : 'Wijs ' + l.length + ' af' + (mb.length && b.mail !== false ? ' en mail' : '')) + '</button><button class="btn btn--ghost" data-action="bulk-close">Annuleren</button></div></div>';
+  }
+  function bulkTekst(a) {
+    var sj = SJABLONEN.find(function (x) { return x.k === 'af'; });
+    return sj.t.replace(/\{(ik|datum|bedrijf)\}/g, function (m0) { return vul(m0, a); });
+  }
 
   /* ---------- drawer ---------- */
   function drawer() {
@@ -1107,7 +1165,7 @@
         (S.profile && S.profile.role === 'yd_admin' && !S.vid ? '<p><button class="btn btn--ghost btn--sm" data-action="vidlink">Videolink kopiëren</button></p>' : '') +
         decide + (retDue(a) ? retCard(a, retDue(a)) : '') + (S.inviting ? (planLive(a) ? gesprekPlanner(a) : invitePicker(a)) : gesprekCard(a)) +
         (match(a).of ? '<div class="card"><p class="card__label">Harde eisen</p><ul class="must">' + match(a).items.map(function (i) { return '<li class="' + (i.ok ? 'ok' : 'no') + '">' + esc(i.label) + '</li>'; }).join('') + '</ul></div>' : '') +
-        (planLive(a) ? berichtenCard(a) : '') + autoCard(a) +
+        (planLive(a) ? berichtenCard(a) + bestandenCard(a) : '') + autoCard(a) +
         '<div class="card"><p class="card__label">Geschikte kandidaat?</p><div class="row"><button class="chip" data-action="qual" data-v="true" aria-pressed="' + (a.qualified === true) + '">Ja, geschikt</button><button class="chip" data-action="qual" data-v="false" aria-pressed="' + (a.qualified === false) + '">Nee</button></div><p class="hint">Telt mee voor de afspraak en leert de campagne wie je zoekt.</p></div>' +
         (a.stage === 'afgewezen' && demo ? '<div class="card"><p class="card__label">Netwerk</p>' + (a.candidate.consent_network
             ? (a.network_status ? '<p><b>Aangeboden aan het recruitersnetwerk.</b> Wordt deze kandidaat elders aangenomen, dan krijg jij cashback als tegoed.</p>' : '<p>Past niet bij jou, maar misschien wel ergens anders. De kandidaat gaf toestemming om gedeeld te worden.</p><p><button class="btn btn--gold btn--sm" data-action="network">Doorplaatsen via netwerk</button></p>')
@@ -1346,17 +1404,17 @@
     if (S.as === 'recruiter') S.tour = null;
     var body = r === 'rapport' ? viewReport() : r === 'kandidaten' ? viewCandidates() : r === 'resultaten' ? viewResults() : r === 'vacatures' ? (parts[1] ? viewVacancy(parts[1]) : viewVacancies()) :
       r === 'cockpit' ? viewCockpit() : r === 'nieuw' ? viewStudio() : r === 'monteurs' ? viewTalent() : r === 'pool' ? viewPool() : r === 'plaatsingen' ? viewPlacements() : viewToday();
-    app.innerHTML = shell(body) + (S.open ? drawer() : '') + (modal === 'buy' ? modalBuy() : modal === 'wiz' ? modalWizard() : modal === 'claim' ? modalClaim() : modal === 'decide' ? modalDecide() : modal === 'notif' ? panelNotif() : modal === 'me' ? panelMe() : modal === 'talent' ? modalTalent() : '') + (S.tour != null ? tourCard() : '');
+    app.innerHTML = shell(body) + (S.open ? drawer() : '') + (modal === 'buy' ? modalBuy() : modal === 'wiz' ? modalWizard() : modal === 'claim' ? modalClaim() : modal === 'decide' ? modalDecide() : modal === 'notif' ? panelNotif() : modal === 'me' ? panelMe() : modal === 'talent' ? modalTalent() : modal === 'bulk' ? modalBulk() : '') + (S.tour != null ? tourCard() : '');
     document.body.classList.toggle('is-report', r === 'rapport');
     bindDnD(); bindVideo();
   }
   function openApp(id) {
-    S.open = id; S.events = []; S.inviting = false; S.slot = 0; S.vid = null; S.plan = null; S.gCancel = false; S.berichten = []; S.msg = {};
+    S.open = id; S.events = []; S.inviting = false; S.slot = 0; S.vid = null; S.plan = null; S.gCancel = false; S.berichten = []; S.msg = {}; S.bestanden = []; S.fDel = null;
     var a = S.apps.find(function (x) { return x.id === id; });
     render();
     api.video(a).then(function (x) { S.vid = x; if (S.open === id && x) render(); }).catch(function () {});
     api.events(a).then(function (e) { S.events = e; if (S.open === id) render(); });
-    loadBerichten(a);
+    loadBerichten(a); loadBestanden(a);
   }
   function bindDnD() {
     app.querySelectorAll('.kcard').forEach(function (k) { k.addEventListener('dragstart', function (e) { e.dataTransfer.setData('text/plain', k.dataset.id); }); });
@@ -1409,6 +1467,30 @@
       }).catch(function () { toast('Opslaan mislukt.'); });
     }
     if (act === 'open') { modal = null; return openApp(t.dataset.id); }
+    if (act === 'sel-mode') { S.selMode = !S.selMode; if (!S.selMode) S.sel = {}; return render(); }
+    if (act === 'sel') { S.sel = S.sel || {}; if (S.sel[t.dataset.id]) delete S.sel[t.dataset.id]; else S.sel[t.dataset.id] = 1; return render(); }
+    if (act === 'sel-col') { S.sel = S.sel || {}; var cl = scope(S.apps).filter(function (x) { return x.stage === t.dataset.stage; }), allOn = cl.every(function (x) { return S.sel[x.id]; }); cl.forEach(function (x) { if (allOn) delete S.sel[x.id]; else S.sel[x.id] = 1; }); return render(); }
+    if (act === 'sel-clear') { S.sel = {}; return render(); }
+    if (act === 'bulk-af') { var l0 = bulkApps(); if (!l0.length) return; S.bulk = { mail: true, tekst: bulkTekst(l0[0]) }; modal = 'bulk'; return render(); }
+    if (act === 'bulk-close') { var wasKlaar = S.bulk && S.bulk.klaar; if (S.bulk && S.bulk.busy) return; modal = null; S.bulk = null; if (wasKlaar) { S.sel = {}; S.selMode = false; } return render(); }
+    if (act === 'bulk-go') {
+      var bb = S.bulk || {}; if (bb.busy) return;
+      var bl = bulkApps(), tekst = (bb.tekst || '').trim(), doMail = bb.mail !== false;
+      if (doMail && bl.some(bulkMailbaar) && tekst.length < 10) return toast('Schrijf eerst de afwijzing.');
+      var sj2 = SJABLONEN.find(function (x) { return x.k === 'af'; }), nAf = 0, nMail = 0, nFout = 0, i0 = 0;
+      bb.busy = '0/' + bl.length; render();
+      return bl.reduce(function (pr, x) {
+        return pr.then(function () {
+          var mailen = doMail && bulkMailbaar(x);
+          var st = x.stage === 'afgewezen' ? Promise.resolve() : api.setStage(x, 'afgewezen').then(function () { nAf++; });
+          return st.then(function () { if (mailen) return api.berichtVersturen(x, 'mail', vul(sj2.o, x), vul(tekst, x)).then(function () { nMail++; }); })
+            .catch(function () { nFout++; }).then(function () { i0++; bb.busy = i0 + '/' + bl.length; render(); });
+        });
+      }, Promise.resolve()).then(function () {
+        bb.busy = null; bb.klaar = nAf + (nAf === 1 ? ' kandidaat' : ' kandidaten') + ' afgewezen' + (nMail ? ', ' + nMail + ' nette ' + (nMail === 1 ? 'mail' : 'mails') + ' verstuurd' : '') + '.' + (nFout ? ' Bij ' + nFout + ' ging iets mis, probeer die apart.' : ' Alles staat in de tijdlijn.');
+        render();
+      });
+    }
     if (act === 'me') { modal = modal === 'me' ? null : 'me'; if (modal) { S.team = null; api.team(S.orgId).then(function (t) { S.team = t; if (modal === 'me') render(); }, function () { S.team = []; if (modal === 'me') render(); }); } return render(); }
     if (act === 'notif') { modal = modal === 'notif' ? null : 'notif'; S.seenAt = Date.now(); return render(); }
     if (act === 'go') { modal = null; location.hash = t.dataset.href; return; }
@@ -1461,6 +1543,19 @@
         return api.events(a).then(function (ev) { S.events = ev; render(); });
       }).catch(function (er) { t.disabled = false; t.textContent = 'Stuur uitnodiging'; toast(/niet aan/.test((er && er.message) || '') ? 'Gesprek plannen staat nog niet aan voor deze vacature.' : 'Versturen mislukt. Probeer het opnieuw.'); });
     }
+    if (act === 'msg-bijlage' && a) { S.msg = S.msg || {}; var bl0 = S.msg.bijlagen = S.msg.bijlagen || [], bi = bl0.indexOf(t.dataset.id); if (bi > -1) bl0.splice(bi, 1); else if (bl0.length >= 5) return toast('Maximaal 5 bijlagen per mail.'); else bl0.push(t.dataset.id); return render(); }
+    if (act === 'f-mee' && a) {
+      S.msg = S.msg || {}; S.msg.kanaal = 'mail'; var bl1 = S.msg.bijlagen = S.msg.bijlagen || [], bj = bl1.indexOf(t.dataset.id);
+      if (bj > -1) { bl1.splice(bj, 1); return render(); }
+      if (bl1.length >= 5) return toast('Maximaal 5 bijlagen per mail.');
+      bl1.push(t.dataset.id); render(); var be1 = document.getElementById('berichten'); if (be1) be1.scrollIntoView({ behavior: 'smooth', block: 'start' }); return;
+    }
+    if (act === 'f-open' && a) { var fo = (S.bestanden || []).find(function (x) { return x.id === t.dataset.id; }); if (!fo) return; var fw = window.open('', '_blank'); return api.bestandUrl(fo).then(function (u) { if (u && fw) fw.location = u; else { if (fw) fw.close(); toast('Openen mislukt.'); } }); }
+    if (act === 'f-weg' && a) {
+      var fd = (S.bestanden || []).find(function (x) { return x.id === t.dataset.id; }); if (!fd) return;
+      if (S.fDel !== fd.id) { S.fDel = fd.id; return render(); }
+      S.fDel = null; return api.bestandWeg(a, fd).then(function () { if (S.msg && S.msg.bijlagen) S.msg.bijlagen = S.msg.bijlagen.filter(function (x) { return x !== fd.id; }); toast('Bestand verwijderd.'); return api.bestanden(a); }).then(function (l) { S.bestanden = l; render(); }).catch(function () { toast('Verwijderen mislukt.'); render(); });
+    }
     if (act === 'msg-kanaal' && a) {
       S.msg = S.msg || {}; S.msg.kanaal = t.dataset.v; render();
       if (t.dataset.scroll) { var be = document.getElementById('berichten'); if (be) be.scrollIntoView({ behavior: 'smooth', block: 'start' }); var tb = document.getElementById('msg-body'); if (tb) setTimeout(function () { tb.focus(); }, 300); }
@@ -1475,10 +1570,11 @@
       if (mb.length < 2) return toast('Schrijf eerst een bericht.');
       if (mk === 'mail' && !mo) mo = 'Je sollicitatie als ' + (vac(a.vacancy_id).title || 'medewerker');
       t.disabled = true; t.textContent = 'Versturen...';
-      return api.berichtVersturen(a, mk, mo, mb).then(function () {
-        S.msg = { kanaal: mk }; toast(mk === 'mail' ? 'Mail verstuurd.' : 'WhatsApp verstuurd.');
+      var mbl = mk === 'mail' ? (S.msg.bijlagen || []).filter(function (id) { return (S.bestanden || []).some(function (f) { return f.id === id; }); }) : [];
+      return api.berichtVersturen(a, mk, mo, mb, mbl).then(function () {
+        S.msg = { kanaal: mk }; toast(mk === 'mail' ? (mbl.length ? 'Mail met ' + mbl.length + (mbl.length === 1 ? ' bijlage' : ' bijlagen') + ' verstuurd.' : 'Mail verstuurd.') : 'WhatsApp verstuurd.');
         return api.berichten(a).then(function (l) { S.berichten = l; return api.events(a); }).then(function (ev) { S.events = ev; render(); var bc = document.getElementById('bchat'); if (bc) bc.scrollTop = bc.scrollHeight; setTimeout(function () { loadBerichten(a); }, 6000); });
-      }).catch(function (er) { t.disabled = false; t.textContent = 'Verstuur'; toast((er && er.message && /kandidaat heeft|staan nog niet/.test(er.message)) ? er.message.charAt(0).toUpperCase() + er.message.slice(1) + '.' : 'Versturen mislukt. Probeer het opnieuw.'); });
+      }).catch(function (er) { t.disabled = false; t.textContent = 'Verstuur'; toast((er && er.message && /kandidaat heeft|staan nog niet|bijlage|20 MB/.test(er.message)) ? er.message.charAt(0).toUpperCase() + er.message.slice(1) + '.' : 'Versturen mislukt. Probeer het opnieuw.'); });
     }
     if (act === 'g-ics' && a) { var gi = gesprekVan(a); if (gi) window.YD_AGENDA.download(gCal(a, gi)); return; }
     if (act === 'g-cancel' && a) {
@@ -1580,11 +1676,24 @@
     if (act === 'demo') { sessionStorage.setItem('yd-demo', '1'); location.reload(); }
   });
   document.addEventListener('change', function (e) {
+    if (e.target.dataset.action === 'f-upload') {
+      var ua = S.apps.find(function (x) { return x.id === S.open; }), files = Array.prototype.slice.call(e.target.files || []);
+      if (!ua || !files.length) return;
+      var te = files.filter(function (f) { return f.size > 15728640; });
+      if (te.length) toast(te[0].name + ' is groter dan 15 MB.');
+      files = files.filter(function (f) { return f.size <= 15728640; }).slice(0, 10); if (!files.length) return;
+      S.fBusy = true; render();
+      return files.reduce(function (pr, f) { return pr.then(function () { return api.bestandUpload(ua, f); }); }, Promise.resolve())
+        .then(function () { toast(files.length === 1 ? 'Bestand opgeslagen.' : files.length + ' bestanden opgeslagen.'); }, function () { toast('Uploaden mislukt. Probeer het opnieuw.'); })
+        .then(function () { return api.bestanden(ua); }).then(function (l) { S.fBusy = false; S.bestanden = l; render(); }, function () { S.fBusy = false; render(); });
+    }
+    if (e.target.dataset.action === 'bulk-mail') { S.bulk.mail = e.target.checked; return render(); }
     if (e.target.dataset.action === 'nopack') { S.noPack = e.target.checked; return render(); }
     if (e.target.dataset.action === 'org') { S.orgId = e.target.value; S.vacFilter = 'all'; loadOrg(); }
     if (e.target.dataset.action === 'role') { S.as = e.target.value; S.open = null; modal = null; if (S.as === 'klant' && S.orgId === 'org-yd') { S.orgId = 'org-walsem'; S.vacFilter = 'all'; loadOrg(); } location.hash = S.as === 'recruiter' ? '#/pool' : S.as === 'yd' ? '#/cockpit' : '#/vandaag'; render(); }
   });
   function planInput(e) {
+    if (e.target.dataset && e.target.dataset.action === 'bulk-tekst' && S.bulk) { S.bulk.tekst = e.target.value; return; }
     var mk2 = e.target.dataset && e.target.dataset.msg; if (mk2) { S.msg = S.msg || {}; S.msg[mk2] = e.target.value; return; }
     var k = e.target.dataset && e.target.dataset.plan; if (!k || !S.plan) return;
     if (k === 'd' || k === 't') S.plan.slots[+e.target.dataset.i][k] = e.target.value; else S.plan[k] = e.target.value;
