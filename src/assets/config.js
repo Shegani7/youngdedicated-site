@@ -91,6 +91,10 @@
       var el = form.querySelector('[name="' + n + '"][value="' + v + '"]'); if (el) el.checked = true;
     });
     if (qs.get('aantal')) form.querySelector('[name="aantal"]').value = qs.get('aantal');
+    /* Vanuit de vacaturestudio in het portaal: functie, plaats, salaris en waarom alvast invullen. */
+    ['functie', 'plaats', 'salaris', 'uren', 'waarom'].forEach(function (n) {
+      var v = qs.get(n), el = form.querySelector('[name="' + n + '"]'); if (v && el && !el.value) el.value = v.slice(0, 500);
+    });
     var upd = function () {
       var k = sync(form), r = window.ydPrijs(k);
       window.ydRender(r, document.getElementById('lines'), document.getElementById('totals'));

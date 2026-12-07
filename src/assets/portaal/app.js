@@ -130,6 +130,9 @@
     pakketStop: function (v, undo) { var st = undo ? null : stopDate(v); v.opgezegd_per = st && st.toISOString(); return Promise.resolve(v.opgezegd_per); },
     pakketSet: function (v, p) { v.pakket_next = p; return Promise.resolve(); },
     team: function (org) { return Promise.resolve([{ voornaam: 'Sanne', achternaam: 'de Vries', email: 'sanne@voorbeeld.nl' }, { voornaam: 'Mark', achternaam: 'Jansen', email: 'mark@voorbeeld.nl' }]); },
+    kanaal: function () { return Promise.resolve(window.YD_DEMO.kanaal); },
+    studioStart: function (inv) { S.demoStudio = { t: Date.now(), inv: inv }; return Promise.resolve('demo'); },
+    studioGet: function () { var d = S.demoStudio; return Promise.resolve(Date.now() - d.t > 2500 ? { status: 'klaar', uitkomst: window.YD_DEMO.studio(d.inv) } : { status: 'bezig' }); },
     signOut: function () { sessionStorage.removeItem('yd-demo'); location.href = '/portaal/'; }
   } : {
     session: function () {
@@ -238,6 +241,15 @@
     pakketStop: function (v, undo) { return sb.rpc('pakket_opzeggen', { vid: v.id, undo: !!undo }).then(function (r) { if (r.error) throw r.error; v.pakket_stop = r.data; v.opgezegd_per = r.data; return r.data; }); },
     pakketSet: function (v, p) { return sb.rpc('pakket_wijzigen', { vid: v.id, p: p }).then(function (r) { if (r.error) throw r.error; v.pakket_next = p; }); },
     cv: function (path) { return sb.storage.from('cvs').createSignedUrl(path, 120).then(function (r) { return r.data && r.data.signedUrl; }); },
+    kanaal: function () { return sb.rpc('kanaaladvies_data').then(function (r) { if (r.error) throw r.error; return r.data; }); },
+    studioStart: function (inv) {
+      return sb.rpc('vacature_studio_start', { p_org: S.orgId, p_invoer: inv }).then(function (r) {
+        if (r.error || !r.data) throw r.error || new Error('mislukt');
+        try { fetch('https://shegani.app.n8n.cloud/webhook/yd-vacature', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: r.data }), keepalive: true }); } catch (e) {}
+        return r.data;
+      });
+    },
+    studioGet: function (id) { return sb.from('vacature_studio').select('status,uitkomst,fout').eq('id', id).maybeSingle().then(function (r) { if (r.error) throw r.error; return r.data; }); },
     signOut: function () { sb.auth.signOut().then(function () { location.href = '/portaal/'; }); }
   };
 
@@ -389,6 +401,147 @@
     return '<div class="card section"><p class="card__label">Wat elk medium kostte</p><p class="hint" style="margin:-4px 0 12px">Per medium precies wat er is uitgegeven en wat het opleverde. We starten elk medium met een testtranche en schalen alleen op als er goede sollicitanten uit komen.</p><table class="tbl"><thead><tr><th>Medium</th><th class="r">Kosten</th><th class="r">Klikken</th><th class="r">Sollicitanten</th><th class="r">Per sollicitant</th></tr></thead><tbody>' + rows +
       (keys.length > 1 ? '<tr><td><b>Totaal</b></td><td class="r"><b>' + eur(tot) + '</b></td><td></td><td></td><td></td></tr>' : '') + '</tbody></table></div>';
   }
+  /* ---------- vacaturestudio: vacature in 2 minuten + kanaaladvies vooraf ---------- */
+  var KA = {
+    meta: { naam: 'Facebook en Instagram', betaald: true, schat: [1500, 3500] },
+    indeed: { naam: 'Indeed gesponsord', betaald: true, schat: [2000, 5000] },
+    google: { naam: 'Google Zoeken', betaald: true, schat: [3000, 7000] },
+    sites: { naam: 'Vacaturesites (gekoppeld)', betaald: false },
+    gfj: { naam: 'Google for Jobs', betaald: false },
+    pool: { naam: 'Monteurspool YoungDedicated', betaald: false }
+  };
+  var BUDGETS = [15000, 30000, 60000];
+  function eurR(c) { return eur(Math.round(c / 500) * 500); }
+  /* Rekent onze meetdata om naar een voorspelling per kanaal voor één testtranche van 14 dagen. */
+  function kanaalModel(data, budget) {
+    var by = {}; ((data && data.kanalen) || []).forEach(function (k) { if (k.kanaal) by[k.kanaal] = k; });
+    var totS = 0, totA = 0; Object.keys(by).forEach(function (k) { totS += by[k].sollicitanten || 0; totA += by[k].aangenomen || 0; });
+    var baseRate = totS >= 50 && totA ? totA / totS : 0.01;
+    var rows = Object.keys(KA).map(function (key) {
+      var c = KA[key], d = by[key] || {}, n = d.sollicitanten || 0, r = { key: key, naam: c.naam, betaald: c.betaald, n: n, inzet: 0 };
+      r.rateGemeten = n >= 50; r.rate = r.rateGemeten ? (d.aangenomen || 0) / n : baseRate;
+      if (c.betaald) {
+        if (d.leads >= 50 && d.spend_cents) { var g = d.spend_cents / d.leads; r.cps = [Math.max(500, Math.min(d.cpl_min || g, g * 0.7)), g * 1.5]; r.kostenGemeten = true; }
+        else { r.cps = c.schat.slice(); r.kostenGemeten = false; }
+        r.mid = (r.cps[0] + r.cps[1]) / 2;
+        r.cpa = r.rate > 0 ? r.mid / r.rate : null;
+        r.zeker = r.kostenGemeten && n >= 200 ? 'Hoog' : n >= 50 ? 'Midden' : 'Laag';
+        r.waarom = (r.kostenGemeten ? 'kosten gemeten' : 'kosten geschat, nog niet gemeten') + (n ? ', ' + num(n) + ' sollicitanten gemeten' : '');
+      } else {
+        var per14 = d.vacaturedagen ? n / d.vacaturedagen * 14 : 0;
+        r.soll = per14 > 0 ? [Math.floor(per14 * 0.5), Math.max(1, Math.ceil(per14 * 1.5))] : [0, key === 'pool' ? 2 : 1];
+        r.zeker = n >= 200 ? 'Hoog' : n >= 50 ? 'Midden' : 'Laag';
+        r.waarom = n ? num(n) + ' sollicitanten gemeten' : key === 'pool' ? 'pool groeit nog' : 'nog weinig gemeten';
+      }
+      return r;
+    });
+    var paid = rows.filter(function (r) { return r.betaald; }).sort(function (a, b) { return (a.cpa || 1e12) - (b.cpa || 1e12); });
+    var parts = budget < 20000 ? [2, 1] : [3, 2, 1], som = parts.reduce(function (t, x) { return t + x; }, 0), verdeeld = 0;
+    paid.forEach(function (r, i) { if (i < parts.length) { r.inzet = Math.round(budget * parts[i] / som / 500) * 500; verdeeld += r.inzet; } });
+    paid[0].inzet += budget - verdeeld;
+    var tot = [0, 0], hires = 0;
+    rows.forEach(function (r) {
+      if (r.betaald) r.soll = r.inzet ? [Math.floor(r.inzet / r.cps[1]), Math.max(1, Math.ceil(r.inzet / r.cps[0]))] : null;
+      if (r.soll) { tot[0] += r.soll[0]; tot[1] += r.soll[1]; hires += (r.soll[0] + r.soll[1]) / 2 * r.rate; }
+    });
+    return { rows: rows, paid: paid.filter(function (r) { return r.inzet; }), budget: budget, tot: tot, totN: totS, cpa: hires ? budget / hires : null };
+  }
+  function kanaalCard(opts) {
+    opts = opts || {};
+    if (S.kanaal === undefined) loadKanaal();
+    if (!S.kanaal) return '<div class="card section"><p class="card__label">Kanaaladvies</p><p class="hint">' + (S.kanaal === false ? 'Het kanaaladvies laadt nu niet. Probeer het straks opnieuw.' : 'Kanaaladvies laden...') + '</p></div>';
+    var B = S.kBudget || BUDGETS[0], m = kanaalModel(S.kanaal, B);
+    var advies = m.paid.map(function (r) { return eur(r.inzet) + ' op ' + r.naam; });
+    advies = advies.length > 1 ? advies.slice(0, -1).join(', ') + ' en ' + advies[advies.length - 1] : advies[0];
+    var rows = m.rows.map(function (r) {
+      var tag = r.betaald ? (r.inzet ? '<span class="ka-tag ka-tag--go">Testen</span>' : '<span class="ka-tag">Niet nu</span>') : '<span class="ka-tag ka-tag--go">Altijd aan</span>';
+      var per100 = (Math.round(r.rate * 1000) / 10).toString().replace('.', ',');
+      return '<tr' + (r.betaald && !r.inzet ? ' class="ka-off"' : '') + '><td><b>' + esc(r.naam) + '</b><br>' + tag + '</td><td class="r">' + (r.betaald ? (r.inzet ? eur(r.inzet) : '€0') : '€0') + '</td>' +
+        '<td class="r">' + (r.soll ? r.soll[0] + ' tot ' + r.soll[1] : '·') + '</td>' +
+        '<td class="r">' + (r.rateGemeten ? per100 : '±' + per100) + '</td>' +
+        '<td class="r">' + (r.betaald ? (r.cpa ? eurR(r.cpa) : 'nog onbekend') : 'gratis') + '</td>' +
+        '<td><b>' + r.zeker + '</b><br><small class="hint">' + esc(r.waarom) + '</small></td></tr>';
+    }).join('');
+    return '<div class="card section ka"><div class="ka__head"><div><p class="card__label">' + esc(opts.label || 'Kanaaladvies vooraf') + '</p><p class="ka__q">' + esc(opts.vraag || 'Waar vind je deze monteur?') + '</p></div>' +
+      '<div class="chips ka__b" role="group" aria-label="Testbudget voor 14 dagen">' + BUDGETS.map(function (b) { return '<button class="chip" data-action="kbudget" data-v="' + b + '" aria-pressed="' + (b === B) + '">' + eur(b) + '</button>'; }).join('') + '</div></div>' +
+      '<div class="ka__wrap"><table class="tbl ka__tbl"><thead><tr><th>Kanaal</th><th class="r">Inzet</th><th class="r">Sollicitanten in 14 dagen</th><th class="r">Aangenomen per 100</th><th class="r">Kosten per aanname</th><th>Zekerheid</th></tr></thead><tbody>' + rows +
+      '<tr class="ka-tot"><td><b>Totaal</b></td><td class="r"><b>' + eur(B) + '</b></td><td class="r"><b>' + m.tot[0] + ' tot ' + m.tot[1] + '</b></td><td></td><td class="r"><b>' + (m.cpa ? 'ca. ' + eurR(m.cpa) : '·') + '</b></td><td><small class="hint">bandbreedte, geen belofte</small></td></tr></tbody></table></div>' +
+      '<div class="ka__advies"><p><b>Ons advies:</b> begin met ' + eur(B) + ': ' + esc(advies) + '. Vacaturesites, Google for Jobs en onze pool staan er gratis naast.</p>' +
+      '<p>Na 7 dagen kijken we naar goede sollicitanten. Goed: opschalen. Niet goed: stoppen en eerst de vacature verbeteren. Je ziet elke euro terug per kanaal. Ter vergelijking: een lege stoel kost je ' + eur(1040000) + ' per maand.</p>' + (opts.cta || '') + '</div>' +
+      '<p class="hint ka__bron">Gemeten over ' + num(m.totN) + ' sollicitanten uit onze campagnes sinds 2024, alle klanten samen, zonder namen. Per beroep en regio kan het flink verschillen. Daarom begint elke vacature met een kleine test, en wordt dit advies met elke vacature scherper.</p></div>';
+  }
+  function loadKanaal() {
+    S.kanaal = null;
+    api.kanaal().then(function (d) { S.kanaal = d && d.kanalen ? d : false; render(); }).catch(function () { S.kanaal = false; render(); });
+  }
+  function studioTekst(u) {
+    var l = function (t, xs) { return xs && xs.length ? '\n' + t + '\n' + xs.map(function (x) { return '- ' + x; }).join('\n') + '\n' : ''; };
+    return u.titel + '\n' + u.kop + '\n\n' + u.intro + '\n' + l('Wat je doet', u.taken) + l('Wat je meebrengt', u.eisen) + l('Wat je krijgt', u.aanbod) + weekTekst(u) + '\n' + u.solliciteren;
+  }
+  function weekTekst(u) {
+    var w = u.week || {};
+    if (!w.goede_dag && !w.zwaarste_kant) return '';
+    return '\nZo ziet je week eruit\n' + (w.goede_dag ? 'Een goede dag: ' + w.goede_dag + '\n' : '') + (w.zwaarste_kant ? 'Eerlijk is eerlijk: ' + w.zwaarste_kant + '\n' : '');
+  }
+  function viewStudio() {
+    var st = S.studio || (S.studio = { step: 'invoer', mode: 'vragen', inv: {} }), inv = st.inv, u = st.uit;
+    var steps = ['Vacature', 'Kanaaladvies', 'Plaatsen'], cur = st.step === 'klaar' ? 1 : 0;
+    var h = '<p><a class="hint" href="#/vacatures">&lsaquo; Vacatures</a></p><h1>Nieuwe vacature</h1><p class="sub">In 2 minuten een vacature die monteurs lezen. Daarna zie je per kanaal wat hij je oplevert, voordat je iets uitgeeft.</p>' +
+      '<div class="card"><ol class="stepper">' + steps.map(function (s, i) { return '<li class="' + (i < cur ? 'done' : i === cur ? 'cur' : '') + '"><span>' + (i < cur ? '&#10003;' : i + 1) + '</span>' + s + '</li>'; }).join('') + '</ol></div>';
+    if (st.step === 'invoer' || st.step === 'fout') {
+      var f = function (id, lab, val, ph) { return '<label for="' + id + '">' + lab + '</label><input type="text" id="' + id + '" value="' + esc(val || '') + '" placeholder="' + esc(ph) + '">'; };
+      var salarisVeld = f('st-salaris', 'Wat verdient hij? Van, tot en wat erbij', inv.salaris, 'Bijvoorbeeld €3.000 tot €3.600 bruto, bus mee naar huis');
+      var weekVelden = f('st-werkdag', 'Wat maakt een goede werkdag bij jullie?', inv.werkdag, 'Bijvoorbeeld storing opgelost, klant blij, om half 5 thuis') +
+        f('st-keerzijde', 'Wat is de zwaarste kant van dit werk?', inv.keerzijde, 'Eerlijk: bijvoorbeeld kruipruimtes, of één week per maand storingsdienst');
+      h += '<div class="card section studio">' + (st.step === 'fout' ? '<p class="studio__err">' + esc(st.err || 'Dat lukte niet. Probeer het nog een keer.') + '</p>' : '') +
+        '<div class="chips" role="group" aria-label="Hoe wil je beginnen"><button class="chip" data-action="stmode" data-v="vragen" aria-pressed="' + (st.mode === 'vragen') + '">Beantwoord 6 vragen</button><button class="chip" data-action="stmode" data-v="plak" aria-pressed="' + (st.mode === 'plak') + '">Plak je oude vacature</button></div>' +
+        (st.mode === 'plak' ? '<label for="st-tekst">Je huidige vacaturetekst</label><textarea id="st-tekst" rows="10" placeholder="Plak hier de tekst van je vacature, of een link-tekst uit je eigen site.">' + esc(inv.tekst || '') + '</textarea>' + salarisVeld + weekVelden
+          : f('st-functie', 'Welke functie?', inv.functie, 'Bijvoorbeeld servicemonteur warmtepompen') + f('st-werk', 'Wat gaat hij doen?', inv.werk, 'Bijvoorbeeld onderhoud en storingen bij particulieren') +
+            f('st-plaats', 'Vanaf waar werkt hij?', inv.plaats, 'Bijvoorbeeld Nieuwegein, klanten in regio Utrecht') + salarisVeld + weekVelden +
+            f('st-waarom', 'Waarom blijft iemand bij jullie?', inv.waarom, 'Wat zeggen je beste mensen als een vriend het vraagt?')) +
+        '<p style="margin-top:18px"><button class="btn btn--gold" data-action="stgo">Schrijf mijn vacature</button></p><p class="hint">We schrijven in monteurstaal en verzinnen niets. Wat ontbreekt, zie je als fixpunt.</p></div>';
+      return h;
+    }
+    if (st.step === 'bezig') return h + '<div class="card section studio studio--busy" aria-live="polite"><span class="spin" aria-hidden="true"></span><div><p><b>We schrijven je vacature.</b></p><p class="hint">Meestal binnen een halve minuut. Daarna zie je je score en het kanaaladvies.</p></div></div>';
+    var li = function (xs) { return '<ul class="vprev__l">' + (xs || []).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>'; };
+    var q = new URLSearchParams({ functie: u.titel || inv.functie || '', plaats: u.plaats || inv.plaats || '', salaris: inv.salaris || '', waarom: inv.waarom || '', bron: 'portaal-studio' });
+    h += '<div class="studio-grid section"><div class="card vprev"><p class="card__label">Zo ziet de monteur hem</p><h2 class="vprev__t">' + esc(u.titel) + '</h2><p class="vprev__k">' + esc(u.kop) + '</p>' +
+      '<div class="vprev__tags">' + (u.tags || []).map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('') + '</div><p>' + esc(u.intro) + '</p>' +
+      '<p class="vprev__h">Wat je doet</p>' + li(u.taken) + '<p class="vprev__h">Wat je meebrengt</p>' + li(u.eisen) + '<p class="vprev__h">Wat je krijgt</p>' + li(u.aanbod) +
+      (u.week && (u.week.goede_dag || u.week.zwaarste_kant) ? '<div class="vprev__week"><p class="vprev__h">Zo ziet je week eruit</p>' + (u.week.goede_dag ? '<p><b>Een goede dag.</b> ' + esc(u.week.goede_dag) + '</p>' : '') + (u.week.zwaarste_kant ? '<p><b>Eerlijk is eerlijk.</b> ' + esc(u.week.zwaarste_kant) + '</p>' : '') + '</div>' : '') +
+      '<p><b>' + esc(u.solliciteren) + '</b></p>' +
+      '<div class="row" style="margin-top:16px"><button class="btn btn--ghost btn--sm" data-action="stcopy">Kopieer tekst</button><button class="btn btn--ghost btn--sm" data-action="stnew">Nieuwe vacature</button></div></div>' +
+      '<div class="studio-side"><div class="card card--dark"><p class="card__label">Aantrekkelijkheid</p><p class="big">' + u.score_na + ' <small>was ' + u.score_voor + '</small></p><p class="muted" style="margin-top:10px">Hoeveel van wat monteurs zoeken in je vacature staat: salaris, het werk, een echte werkdag, de eerlijke keerzijde, regio, tijden, bus, team, drempel, groei en taal.</p></div>' +
+      ((u.fixpunten || []).length ? '<div class="card"><p class="card__label">Eerst fixen</p>' + u.fixpunten.map(function (x) { return '<p class="fix"><b>' + esc(x.kop) + '</b> ' + esc(x.tekst) + '</p>'; }).join('') + '<p class="hint" style="margin-top:12px">Vul aan en schrijf opnieuw: je score gaat omhoog.</p><p><button class="btn btn--ghost btn--sm" data-action="stedit">Aanvullen</button></p></div>' : '') +
+      '</div></div>';
+    h += kanaalCard({ cta: '<p class="row" style="margin-top:14px"><a class="btn btn--gold" href="/plaats-je-vacature/?' + esc(q.toString()) + '">Plaats deze vacature</a><span class="hint">Je kiest je pakket. De test zetten we samen met jou klaar.</span></p>' });
+    return h;
+  }
+  function studioKeep() {
+    var st = S.studio, v = function (id) { var el = document.getElementById(id); return el ? el.value : undefined; };
+    ['tekst', 'functie', 'werk', 'plaats', 'salaris', 'werkdag', 'keerzijde', 'waarom'].forEach(function (k) { var x = v('st-' + k); if (x !== undefined) st.inv[k] = x; });
+    return st.inv;
+  }
+  var studioPoll = null;
+  function studioStart(inv) {
+    S.studio.inv = inv; S.studio.step = 'bezig'; S.studio.err = null; render();
+    clearInterval(studioPoll);
+    api.studioStart(inv).then(function (id) {
+      var t0 = Date.now();
+      studioPoll = setInterval(function () {
+        api.studioGet(id).then(function (r) {
+          if (!r || r.status === 'wachtrij' || r.status === 'bezig') {
+            if (Date.now() - t0 > 120000) { clearInterval(studioPoll); S.studio.step = 'fout'; S.studio.err = 'Dit duurt te lang. Probeer het nog een keer.'; if (route() === 'nieuw') render(); }
+            return;
+          }
+          clearInterval(studioPoll);
+          if (r.status === 'klaar' && r.uitkomst) { S.studio.uit = r.uitkomst; S.studio.step = 'klaar'; }
+          else { S.studio.step = 'fout'; S.studio.err = 'Het schrijven lukte niet. Probeer het nog een keer.'; }
+          if (route() === 'nieuw') { render(); window.scrollTo(0, 0); }
+        }).catch(function () {});
+      }, 2500);
+    }).catch(function (e) { S.studio.step = 'fout'; S.studio.err = (e && e.message) || null; render(); });
+  }
   function chartMonthly(vacId) {
     var ds = S.stats.filter(function (s) { return vacId === 'all' || s.vacancy_id === vacId; }).map(function (s) { return s.date; }).sort();
     return ds.length > 1 && (new Date(ds[ds.length - 1]) - new Date(ds[0])) / 864e5 > 62;
@@ -459,7 +612,7 @@
   function vacDay(v) { return !v.pakket && v.plan === 'vacature' && v.start_date ? Math.min(60, Math.max(1, Math.ceil((Date.now() - new Date(v.start_date)) / 864e5))) : null; }
   function viewVacancies() {
     var h = '<div class="row" style="justify-content:space-between;align-items:flex-start"><div><h1>Vacatures</h1><p class="sub">Alles wat nu voor je werft.</p></div>' +
-      (demo ? '<button class="btn btn--gold" data-action="newvac">+ Nieuwe vacature</button>' : '<a class="btn btn--gold" href="/plaats-je-vacature/">+ Nieuwe vacature</a>') + '</div><div class="list">';
+      '<a class="btn btn--gold" href="#/nieuw">+ Nieuwe vacature</a>' + '</div><div class="list">';
     h += S.vacancies.map(function (v) {
       var m = metrics(v.id), day = vacDay(v);
       return '<a class="card vac vac--link" href="#/vacatures/' + v.id + '"><div class="vac__main"><span class="pill pill--' + v.status + '">' + esc(v.status) + '</span>' +
@@ -478,6 +631,7 @@
       journeyHint(v, steps) + '</div>' + (pakketOf(v) ? pakketCard(v) + afspraakCard(v) : v.status === 'live' ? guarantee(v, m, day) : '');
     h += '<div class="kpis section"><div class="kpi"><span>Sollicitanten</span><b>' + m.apps + '</b></div><div class="kpi"><span>Geschikt</span><b>' + m.qual + '</b></div><div class="kpi"><span>Aangenomen</span><b>' + m.hired + '</b></div><div class="kpi"><span>Besteed</span><b>' + eur(m.spend) + '</b></div><div class="kpi kpi--hl"><span>Per geschikte kandidaat</span><b>' + (m.qual ? eur(m.cpq) : '–') + '</b></div></div>';
     h += costCard(v.id);
+    h += kanaalCard({ label: 'Kanaaladvies', vraag: 'Waar zet je de volgende test in?', cta: '<p class="row" style="margin-top:14px"><a class="btn btn--gold" href="mailto:team@youngdedicated.nl?subject=' + encodeURIComponent('Test aanvragen: ' + v.title + ' (' + eur(S.kBudget || BUDGETS[0]) + ')') + '">Vraag deze test aan</a><span class="hint">We zetten hem klaar, jij keurt eerst.</span></p>' });
     var ch = v.channels || [];
     if (ch.length) {
       var tot = ch.reduce(function (t, c) { return t + c.clicks; }, 0) || 1;
@@ -1028,7 +1182,7 @@
     if (r === 'cockpit' && !(demo && S.as === 'yd')) r = 'vandaag';
     if (S.as === 'recruiter') S.tour = null;
     var body = r === 'rapport' ? viewReport() : r === 'kandidaten' ? viewCandidates() : r === 'resultaten' ? viewResults() : r === 'vacatures' ? (parts[1] ? viewVacancy(parts[1]) : viewVacancies()) :
-      r === 'cockpit' ? viewCockpit() : r === 'monteurs' ? viewTalent() : r === 'pool' ? viewPool() : r === 'plaatsingen' ? viewPlacements() : viewToday();
+      r === 'cockpit' ? viewCockpit() : r === 'nieuw' ? viewStudio() : r === 'monteurs' ? viewTalent() : r === 'pool' ? viewPool() : r === 'plaatsingen' ? viewPlacements() : viewToday();
     app.innerHTML = shell(body) + (S.open ? drawer() : '') + (modal === 'buy' ? modalBuy() : modal === 'wiz' ? modalWizard() : modal === 'claim' ? modalClaim() : modal === 'decide' ? modalDecide() : modal === 'notif' ? panelNotif() : modal === 'me' ? panelMe() : modal === 'talent' ? modalTalent() : '') + (S.tour != null ? tourCard() : '');
     document.body.classList.toggle('is-report', r === 'rapport');
     bindDnD(); bindVideo();
@@ -1103,6 +1257,18 @@
     if (act === 'advance') return advance(vac(t.dataset.id));
     if (act === 'close') { S.open = null; modal = null; return render(); }
     if (act === 'vac') { S.vacFilter = t.dataset.id; return render(); }
+    if (act === 'kbudget') { S.kBudget = +t.dataset.v; return render(); }
+    if (act === 'stmode') { studioKeep(); S.studio.mode = t.dataset.v; return render(); }
+    if (act === 'stgo') {
+      var inv = studioKeep();
+      if (S.studio.mode === 'plak' ? (inv.tekst || '').trim().length < 40 : !(inv.functie || '').trim()) { toast(S.studio.mode === 'plak' ? 'Plak eerst je vacaturetekst.' : 'Vul in elk geval de functie in.'); return; }
+      if (!/\d/.test(inv.salaris || '')) { toast('Vul het salaris in, van en tot. Zonder salaris solliciteert bijna geen monteur.'); var se = document.getElementById('st-salaris'); if (se) se.focus(); return; }
+      var wk = { salaris: inv.salaris, werkdag: inv.werkdag, keerzijde: inv.keerzijde };
+      return studioStart(S.studio.mode === 'plak' ? Object.assign({ tekst: inv.tekst }, wk) : Object.assign({ functie: inv.functie, werk: inv.werk, plaats: inv.plaats, waarom: inv.waarom }, wk));
+    }
+    if (act === 'stedit') { S.studio.step = 'invoer'; return render(); }
+    if (act === 'stnew') { S.studio = null; return render(); }
+    if (act === 'stcopy') { var txt = studioTekst(S.studio.uit); (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { toast('Tekst gekopieerd.'); }, function () { toast('Kopiëren lukte niet.'); }); return; }
     if (act === 'mstage') { S.mStage = t.dataset.id; return render(); }
     if (act === 'tovac') { S.vacFilter = t.dataset.id; location.hash = '#/kandidaten'; return; }
     if (act === 'stage' && a) return changeStage(a, t.dataset.stage);

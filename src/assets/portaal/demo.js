@@ -172,6 +172,38 @@
     nrr: 112
   };
 
-  window.YD_DEMO = { names: { first: first, last: last, cities: cities, sources: sources }, orgs: orgs, vacancies: vacancies, budget: budget, stats: stats, apps: apps, events: events, pool: pool, talent: talent, placements: placements, cockpit: cockpit,
+  /* Kanaaladvies: momentopname van onze meetdata (alle klanten samen, zonder namen). */
+  var kanaal = { kanalen: [
+    { kanaal: 'meta', sollicitanten: 675, aangenomen: 7, vacatures: 3, vacaturedagen: 2288, spend_cents: 1635990, leads: 779, cpl_min: 1404, cpl_max: 12073 },
+    { kanaal: 'indeed', sollicitanten: 86, aangenomen: 2, vacatures: 4, vacaturedagen: 2178 },
+    { kanaal: 'sites', sollicitanten: 110, aangenomen: 0, vacatures: 4, vacaturedagen: 2895 }
+  ] };
+  /* Vacature in 2 minuten: voorbeelduitkomst zoals de AI hem teruggeeft. */
+  function studio(inv) {
+    var f = (inv && (inv.functie || '').trim()) || 'Servicemonteur warmtepompen';
+    return {
+      functie: f, plaats: (inv && inv.plaats) || 'Utrecht', titel: f.charAt(0).toUpperCase() + f.slice(1),
+      kop: 'Jij plant je eigen dag, de bus gaat mee naar huis.',
+      intro: 'Je rijdt vanuit huis naar klanten in de regio. Storing, onderhoud of een nieuwe installatie: jij lost het op. Je weet aan het begin van de dag waar je heen gaat.',
+      taken: ['Onderhoud en storingen bij particulieren', 'Nieuwe installaties opleveren en uitleggen', 'Je dag zelf plannen met de planning op kantoor'],
+      eisen: ['MBO 2 of 3 techniek, of een jaar ervaring', 'Rijbewijs B'],
+      aanbod: ['€3.000 tot €3.600 per maand', 'Bus en gereedschap, ook voor thuis', 'Geen weekenddiensten', 'F-gassen halen kan via ons'],
+      tags: ['€3.000 tot €3.600', 'Bus mee naar huis', 'Geen weekenden', 'Zonder cv solliciteren'],
+      solliciteren: 'Solliciteren kan zonder cv. Laat je gegevens achter en we bellen je snel.',
+      week: {
+        goede_dag: (inv && inv.werkdag) ? 'Je lost een storing op die al dagen speelde, de klant is blij en om half 5 sta je thuis.' : '',
+        zwaarste_kant: (inv && inv.keerzijde) ? 'Soms lig je in een krappe kruipruimte, en één week per maand heb je storingsdienst.' : ''
+      },
+      check_origineel: { salaris: true, werk_concreet: true, werkdag: false, keerzijde: false, regio_reistijd: false, werktijden: false, vervoer_gereedschap: true, team: false, lage_drempel: false, groei: false, monteurstaal: false },
+      check_nieuw: { salaris: true, werk_concreet: true, werkdag: !!(inv && inv.werkdag), keerzijde: !!(inv && inv.keerzijde), regio_reistijd: true, werktijden: false, vervoer_gereedschap: true, team: false, lage_drempel: true, groei: true, monteurstaal: true },
+      score_voor: 40, score_na: 60 + (inv && inv.werkdag ? 10 : 0) + (inv && inv.keerzijde ? 10 : 0),
+      fixpunten: [].concat(
+        inv && inv.werkdag ? [] : [{ kop: 'Vertel hoe een goede werkdag eruitziet', tekst: 'Monteurs kiezen op het werk zelf. Eén zin over een goede dag zegt meer dan een lijst eisen.' }],
+        inv && inv.keerzijde ? [] : [{ kop: 'Noem de zwaarste kant', tekst: 'Wie de keerzijde vooraf kent, solliciteert bewuster en blijft langer.' }],
+        [{ kop: 'Noem je uren', tekst: 'Een monteur wil weten of het 32 of 40 uur is voordat hij reageert.' }]).slice(0, 3)
+    };
+  }
+
+  window.YD_DEMO = { names: { first: first, last: last, cities: cities, sources: sources }, orgs: orgs, vacancies: vacancies, budget: budget, stats: stats, apps: apps, events: events, pool: pool, talent: talent, placements: placements, cockpit: cockpit, kanaal: kanaal, studio: studio,
     profile: { full_name: 'Ransder', role: 'yd_admin', organization_id: null } };
 })();
