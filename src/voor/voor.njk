@@ -97,7 +97,7 @@ noindex: true
     <p class="wg-eyebrow">Wij deden de scan op jullie vacature</p>
     <h2 class="vs-h2">Drie dingen die een {{ v.functie }} nu tegenhouden.</h2>
     <div class="vs-fix wg-reveal">
-      {% for f in v.scan.fix %}<div><p class="vs-fix__q">“{{ f.citaat }}”</p><h3>{{ f.kop }}</h3><p>{{ f.beter }}</p></div>{% endfor %}
+      {% for f in v.scan.fix %}<div>{% if f.citaat %}<p class="vs-fix__q">“{{ f.citaat }}”</p>{% endif %}<h3>{{ f.kop }}</h3><p>{{ f.beter }}</p></div>{% endfor %}
     </div>
     <p class="wg-small" style="margin-top:16px">Gebaseerd op jullie eigen vacature{% if v.scan.bron %} ({{ v.scan.bron }}){% endif %}, bekeken op {{ v.scan.datum }}.</p>
   </div>
