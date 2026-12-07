@@ -1,5 +1,5 @@
 -- Monteurspool: 60-seconden intake op /monteur/ (7 dec 2026)
--- Nog NIET live zetten: pas bij overzetting Xibeo en Ecoloss (besluit Ransder 7 dec).
+-- Live 7 dec 2026 (Ransder ja), zonder ads.
 -- Nieuwe intakes krijgen status 'nieuw' en zijn dus onzichtbaar in talent_list (die toont alleen 'actief').
 -- YD zet een profiel op 'actief' na controle.
 
@@ -9,6 +9,10 @@ alter table public.talent add column if not exists salary_wish text;
 alter table public.talent add column if not exists wants text[] not null default '{}';
 alter table public.talent add column if not exists bron jsonb not null default '{}'::jsonb;
 alter table public.talent add column if not exists updated_at timestamptz;
+
+alter table public.talent drop constraint if exists talent_status_check;
+alter table public.talent add constraint talent_status_check
+  check (status = any (array['nieuw','actief','gepauzeerd','geplaatst','verwijderd']));
 
 create unique index if not exists talent_phone_uniq on public.talent (phone) where phone is not null;
 
