@@ -69,6 +69,30 @@
     return '<div class="card section speed' + (good ? ' speed--good' : ok ? '' : ' speed--late') + '"><div><p class="card__label">Jouw belsnelheid</p><p class="big">' + dur(sp.median) + ' <small>tot eerste contact</small></p>' +
       '<p class="hint">' + sp.inHour + '% binnen een uur gebeld, over ' + sp.n + (sp.n === 1 ? ' sollicitant' : ' sollicitanten') + '. ' + (good ? 'Topsnelheid. Zo kies je de beste monteur voordat een ander belt.' : ok ? 'Doel is binnen een uur. Monteurs kiezen de werkgever die het snelst belt.' : 'Te traag. Na een dag heeft de monteur vaak al een ander gesprek.') + '</p></div></div>';
   }
+  /* Werkgeversscore: wat je doet na de sollicitatie, gemeten in werktijd (ma-vr 8-18). Keurmerken verdien je, ze zijn niet te koop. */
+  function pctOf(a, b) { return b ? Math.round(a / b * 100) : 0; }
+  function scoreCard() {
+    var s = S.score;
+    if (!s) return speedCard();
+    var badge = function (on, title, how) { return '<div class="keur' + (on ? ' keur--on' : '') + '"><span class="keur__ic">' + (on ? '&#10003;' : '&#9675;') + '</span><span><b>' + title + '</b><small>' + how + '</small></span></div>'; };
+    var bu = pctOf(s.binnen_uur, s.n), r = s.regio;
+    var keur = '<div class="keurs">' +
+      badge(s.keurmerk, 'Belt binnen een uur', s.keurmerk ? 'Verdiend. Monteurs zien dit op je vacature.' : 'Bel 80% binnen een werkuur, over minstens 5 sollicitanten. Nu ' + bu + '% over ' + s.n + '.') +
+      badge(s.topwerkgever, 'Topwerkgever', s.topwerkgever ? 'Verdiend. De hoogste erkenning op YoungDedicated.' : 'Score 80 of hoger, iedereen krijgt antwoord en wie je aanneemt, blijft.') + '</div>';
+    if (s.score == null) return '<div class="card section speed"><div><p class="card__label">Jouw werkgeversscore</p><p><b>Nog niet genoeg gemeten.</b> Vanaf 3 sollicitanten zie je hier je score. Bel of app via de groene knop, dan meten we het automatisch.</p>' + keur + '<p class="hint">Monteurs kiezen de werkgever die het snelst belt. Keurmerken verdien je met gedrag, ze zijn niet te koop.</p></div></div>';
+    var cls = s.score >= 80 ? ' speed--good' : s.score < 50 ? ' speed--late' : '';
+    var row = function (l, v, ref) { return '<tr><td>' + l + '</td><td class="r"><b>' + v + '</b>' + (ref ? '<br><small class="muted">' + ref + '</small>' : '') + '</td></tr>'; };
+    return '<div class="card section speed' + cls + '"><div style="width:100%"><p class="card__label">Jouw werkgeversscore</p>' +
+      '<p class="big">' + s.score + ' <small>van 100' + (r && r.score != null ? ', gemiddeld ' + r.score : '') + '</small></p>' +
+      '<table class="tbl scoretbl"><tbody>' +
+      row('Binnen een uur gebeld', bu + '%', r ? 'Andere werkgevers: ' + r.pct_binnen_uur + '%' : '') +
+      row('Tijd tot eerste contact', s.mediaan_uren != null ? dur(+s.mediaan_uren) : 'Nog niet gemeten', r && r.mediaan_uren != null ? 'Andere werkgevers: ' + dur(+r.mediaan_uren) : '') +
+      row('Iedereen antwoord gehad', s.antwoord_n ? pctOf(s.antwoord, s.antwoord_n) + '%' : 'Nog niet gemeten', s.auto_afgewezen ? s.auto_afgewezen + ' keer afgewezen door YoungDedicated' : '') +
+      row('Uitgenodigd voor gesprek', s.uitgenodigd + ' van ' + s.n) +
+      row('Blijft na 3 en 6 maanden', s.ret_n ? s.ret_ja + ' van ' + s.ret_n : 'Nog niet bekend') +
+      '</tbody></table>' + keur +
+      '<p class="hint">Gemeten over ' + s.n + (s.n === 1 ? ' sollicitant' : ' sollicitanten') + ' in de laatste ' + Math.round((s.dagen || 180) / 30) + ' maanden, in werktijd (ma tot vr, 8 tot 18 uur). Bel via de groene knop, dan telt het mee.</p></div></div>';
+  }
   var VID_QS = { mij: ['Hoe heet je en wat voor werk doe je?', 'Wat maakt een werkgever goed voor jou?'], klus: ['Wat zien we hier?', 'Wat heb je gedaan?', 'Waar ben je trots op?'] };
   function bindVideo() {
     var el = document.getElementById('vidplayer'); if (!el || !S.vid || el.dataset.bound) return; el.dataset.bound = '1';
@@ -131,6 +155,13 @@
     pakketSet: function (v, p) { v.pakket_next = p; return Promise.resolve(); },
     team: function (org) { return Promise.resolve([{ voornaam: 'Sanne', achternaam: 'de Vries', email: 'sanne@voorbeeld.nl' }, { voornaam: 'Mark', achternaam: 'Jansen', email: 'mark@voorbeeld.nl' }]); },
     kanaal: function () { return Promise.resolve(window.YD_DEMO.kanaal); },
+    score: function () {
+      var sp = speedStats(), n = S.apps.filter(function (a) { return !(a.answers || {}).recruitee_id; }).length;
+      if (!sp) return Promise.resolve({ n: n, score: null });
+      var bu = Math.round(sp.inHour / 100 * sp.n);
+      return Promise.resolve({ n: sp.n, binnen_uur: bu, binnen_dag: sp.n, gebeld: sp.n, mediaan_uren: sp.median, uitgenodigd: S.apps.filter(function (a) { return a.stage === 'gesprek' || a.stage === 'aangenomen'; }).length,
+        ret_ja: 2, ret_n: 2, antwoord_n: sp.n, antwoord: sp.n, score: Math.round(60 * bu / sp.n + 40), keurmerk: sp.n >= 5 && bu / sp.n >= 0.8, topwerkgever: false, regio: { werkgevers: 14, pct_binnen_uur: 38, mediaan_uren: 6.5, score: 51 } });
+    },
     studioStart: function (inv) { S.demoStudio = { t: Date.now(), inv: inv }; return Promise.resolve('demo'); },
     studioGet: function () { var d = S.demoStudio; return Promise.resolve(Date.now() - d.t > 2500 ? { status: 'klaar', uitkomst: window.YD_DEMO.studio(d.inv) } : { status: 'bezig' }); },
     signOut: function () { sessionStorage.removeItem('yd-demo'); location.href = '/portaal/'; }
@@ -242,6 +273,7 @@
     pakketSet: function (v, p) { return sb.rpc('pakket_wijzigen', { vid: v.id, p: p }).then(function (r) { if (r.error) throw r.error; v.pakket_next = p; }); },
     cv: function (path) { return sb.storage.from('cvs').createSignedUrl(path, 120).then(function (r) { return r.data && r.data.signedUrl; }); },
     kanaal: function () { return sb.rpc('kanaaladvies_data').then(function (r) { if (r.error) throw r.error; return r.data; }); },
+    score: function (org) { return sb.rpc('werkgever_score', { p_org: org }).then(function (r) { if (r.error) throw r.error; return r.data; }); },
     studioStart: function (inv) {
       return sb.rpc('vacature_studio_start', { p_org: S.orgId, p_invoer: inv }).then(function (r) {
         if (r.error || !r.data) throw r.error || new Error('mislukt');
@@ -353,7 +385,7 @@
       '</div>';
     if (cr.credit) h += '<div class="card section cashback"><div><p class="card__label">Cashback</p><b>' + eur(cr.credit) + ' tegoed</b><p class="hint">Een kandidaat die niet bij jou paste, is via ons netwerk elders aangenomen. Je tegoed gaat automatisch van je volgende vacature af.</p></div></div>';
     h += '<div class="section"><h2>' + (selYD ? 'Deze mensen bellen wij' : 'Bel deze mensen') + '</h2>' + (fresh.length ? '<div class="list">' + fresh.map(function (a) { return personRow(a, true); }).join('') + '</div>' : '<div class="card empty"><strong>Lekker bezig.</strong>Nieuwe sollicitanten verschijnen hier direct.</div>') + '</div>';
-    h += speedCard();
+    h += scoreCard();
     var dueRet = S.apps.map(function (a) { return { a: a, m: retDue(a) }; }).filter(function (x) { return x.m; });
     if (dueRet.length) h += '<div class="section"><h2>Even checken</h2><div class="grid grid-2">' + dueRet.map(function (x) { return retCard(x.a, x.m); }).join('') + '</div></div>';
     var gs = (S.gesprekken || []).filter(function (g) { return (g.status === 'bevestigd' && new Date(g.starts_at) > new Date(Date.now() - 2 * 36e5)) || g.status === 'ander_moment' || g.status === 'afgezegd' && hoursSince(g.updated_at) < 72 || g.status === 'aangeboden'; })
@@ -1452,10 +1484,21 @@
     return api.load(S.orgId).then(function (d) {
       Object.assign(S, d); S.gesprekken = [];
       api.gesprekken(S.orgId).then(function (g) { S.gesprekken = g; render(); }).catch(function () {});
+      S.score = null; api.score(S.orgId).then(function (x) { S.score = x; if (route() === 'vandaag' && !S.open) render(); }).catch(function () {});
+      deepLink();
       api.talent().then(function (t) { S.talent = t.list; if (!demo || !Object.keys(S.picked).length) S.picked = t.picks; if (route() === 'monteurs') render(); }).catch(function () { S.talent = []; });
       if (demo && S.tour == null && !S.tourChecked) { S.tourChecked = true; var seen = '1'; try { seen = localStorage.getItem('yd-tour-v1'); } catch (e) {} if (!seen) { S.tour = 0; location.hash = '#/vandaag'; } }
       render();
     });
+  }
+  /* Link uit een seintje: /portaal/?open=<id> opent de sollicitant, &bel=1 noteert het contact en start het bellen. */
+  function deepLink() {
+    var q = new URLSearchParams(location.search), id = q.get('open'); if (!id) return;
+    history.replaceState(null, '', location.pathname + location.hash);
+    var a = S.apps.find(function (x) { return x.id === id; }); if (!a) return;
+    if (route() !== 'vandaag') location.hash = '#/vandaag';
+    openApp(a.id);
+    if (q.get('bel') === '1' && a.candidate && a.candidate.phone) api.firstContact(a).then(function () { S.score && api.score(S.orgId).then(function (x) { S.score = x; }); location.href = 'tel:' + String(a.candidate.phone).replace(/[^+\d]/g, ''); }).catch(function () {});
   }
   function boot() {
     api.session().then(function (p) {

@@ -445,3 +445,16 @@ button.demo-flag{border:0;cursor:pointer}
 .ka__bron{margin-top:12px!important;font-size:13px}
 @media (max-width:640px){.ka__tbl th:nth-child(2),.ka__tbl td:nth-child(2){display:table-cell}}
 .vprev__week{margin-top:18px;padding:14px 16px;border-left:3px solid #02daac;background:#f6f5f1;border-radius:6px}.vprev__week .vprev__h{margin-top:0!important}.vprev__week p{margin:6px 0 0}
+/* Werkgeversscore en keurmerken (7 dec 2026) */
+.scoretbl{margin-top:10px;width:100%}
+.scoretbl td{padding:9px 0;vertical-align:top;border-bottom:1px solid #ece9df}
+.scoretbl .r{text-align:right}
+.keurs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 4px}
+.keur{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:var(--r-sm);background:#f4f3ef;color:var(--muted)}
+.keur b{display:block;color:#111;font-size:14px}
+.keur small{display:block;font-size:12px;line-height:1.4;margin-top:2px}
+.keur__ic{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:900;background:#e3e0d6;color:#5c5a54}
+.keur--on{background:#111;color:#d9d7d0}
+.keur--on b{color:#fff}
+.keur--on .keur__ic{background:var(--gold);color:#111}
+@media (max-width:640px){.keurs{grid-template-columns:1fr}}
