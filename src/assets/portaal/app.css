@@ -445,3 +445,28 @@ button.demo-flag{border:0;cursor:pointer}
 .ka__bron{margin-top:12px!important;font-size:13px}
 @media (max-width:640px){.ka__tbl th:nth-child(2),.ka__tbl td:nth-child(2){display:table-cell}}
 .vprev__week{margin-top:18px;padding:14px 16px;border-left:3px solid #02daac;background:#f6f5f1;border-radius:6px}.vprev__week .vprev__h{margin-top:0!important}.vprev__week p{margin:6px 0 0}
+
+/* Bestanden en afwijzen in bulk (7 dec 2026) */
+.bestand{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line,#e3e0d6)}
+.bestand:last-of-type{border-bottom:0}
+.bestand__i{width:34px;height:34px;flex:0 0 34px;border-radius:10px;background:#f4f3ef;display:grid;place-items:center}
+.bestand__i svg{width:16px;height:16px}
+.bestand__m{flex:1;min-width:0}
+.bestand__m b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bestand__m small{color:var(--muted);font-size:12px;font-weight:600}
+.bestand__a{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.bestand__a .btn[aria-pressed=true]{background:#02daac;border-color:#02daac;color:#111}
+.file-btn{cursor:pointer}
+.bijlagen{align-items:center;margin-top:8px}
+.bijlagen .chip svg,.tmsg__bl svg{width:12px;height:12px;vertical-align:-1px;margin-right:4px}
+.tmsg__bl{display:block;margin-top:6px;font-size:12px;font-weight:600;opacity:.85}
+.board--sel .kcard{cursor:pointer}
+.board--sel .col h3[data-action]{cursor:pointer;text-decoration:underline dotted}
+.kcard--sel,.person--sel{border-color:#02daac!important;box-shadow:0 0 0 2px #02daac inset}
+.kcard--sel b::before,.person--sel .person__name::before{content:"✓ ";color:#02daac}
+.bulkbar{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:30;display:flex;gap:10px;align-items:center;background:#111;color:#fff;padding:10px 12px 10px 18px;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.bulkbar .btn--ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}
+.bulkbar .btn--ghost:hover{background:rgba(255,255,255,.12)}
+@media (max-width:820px){.bulkbar{bottom:84px}}
+.check{display:flex;gap:10px;align-items:flex-start;font-weight:600;margin:12px 0}
+.check input{margin-top:3px;width:18px;height:18px;accent-color:#02daac}
