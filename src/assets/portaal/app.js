@@ -476,7 +476,12 @@
   }
   function studioTekst(u) {
     var l = function (t, xs) { return xs && xs.length ? '\n' + t + '\n' + xs.map(function (x) { return '- ' + x; }).join('\n') + '\n' : ''; };
-    return u.titel + '\n' + u.kop + '\n\n' + u.intro + '\n' + l('Wat je doet', u.taken) + l('Wat je meebrengt', u.eisen) + l('Wat je krijgt', u.aanbod) + '\n' + u.solliciteren;
+    return u.titel + '\n' + u.kop + '\n\n' + u.intro + '\n' + l('Wat je doet', u.taken) + l('Wat je meebrengt', u.eisen) + l('Wat je krijgt', u.aanbod) + weekTekst(u) + '\n' + u.solliciteren;
+  }
+  function weekTekst(u) {
+    var w = u.week || {};
+    if (!w.goede_dag && !w.zwaarste_kant) return '';
+    return '\nZo ziet je week eruit\n' + (w.goede_dag ? 'Een goede dag: ' + w.goede_dag + '\n' : '') + (w.zwaarste_kant ? 'Eerlijk is eerlijk: ' + w.zwaarste_kant + '\n' : '');
   }
   function viewStudio() {
     var st = S.studio || (S.studio = { step: 'invoer', mode: 'vragen', inv: {} }), inv = st.inv, u = st.uit;
@@ -485,11 +490,14 @@
       '<div class="card"><ol class="stepper">' + steps.map(function (s, i) { return '<li class="' + (i < cur ? 'done' : i === cur ? 'cur' : '') + '"><span>' + (i < cur ? '&#10003;' : i + 1) + '</span>' + s + '</li>'; }).join('') + '</ol></div>';
     if (st.step === 'invoer' || st.step === 'fout') {
       var f = function (id, lab, val, ph) { return '<label for="' + id + '">' + lab + '</label><input type="text" id="' + id + '" value="' + esc(val || '') + '" placeholder="' + esc(ph) + '">'; };
+      var salarisVeld = f('st-salaris', 'Wat verdient hij? Van, tot en wat erbij', inv.salaris, 'Bijvoorbeeld €3.000 tot €3.600 bruto, bus mee naar huis');
+      var weekVelden = f('st-werkdag', 'Wat maakt een goede werkdag bij jullie?', inv.werkdag, 'Bijvoorbeeld storing opgelost, klant blij, om half 5 thuis') +
+        f('st-keerzijde', 'Wat is de zwaarste kant van dit werk?', inv.keerzijde, 'Eerlijk: bijvoorbeeld kruipruimtes, of één week per maand storingsdienst');
       h += '<div class="card section studio">' + (st.step === 'fout' ? '<p class="studio__err">' + esc(st.err || 'Dat lukte niet. Probeer het nog een keer.') + '</p>' : '') +
-        '<div class="chips" role="group" aria-label="Hoe wil je beginnen"><button class="chip" data-action="stmode" data-v="vragen" aria-pressed="' + (st.mode === 'vragen') + '">Beantwoord 4 vragen</button><button class="chip" data-action="stmode" data-v="plak" aria-pressed="' + (st.mode === 'plak') + '">Plak je oude vacature</button></div>' +
-        (st.mode === 'plak' ? '<label for="st-tekst">Je huidige vacaturetekst</label><textarea id="st-tekst" rows="12" placeholder="Plak hier de tekst van je vacature, of een link-tekst uit je eigen site.">' + esc(inv.tekst || '') + '</textarea>'
+        '<div class="chips" role="group" aria-label="Hoe wil je beginnen"><button class="chip" data-action="stmode" data-v="vragen" aria-pressed="' + (st.mode === 'vragen') + '">Beantwoord 6 vragen</button><button class="chip" data-action="stmode" data-v="plak" aria-pressed="' + (st.mode === 'plak') + '">Plak je oude vacature</button></div>' +
+        (st.mode === 'plak' ? '<label for="st-tekst">Je huidige vacaturetekst</label><textarea id="st-tekst" rows="10" placeholder="Plak hier de tekst van je vacature, of een link-tekst uit je eigen site.">' + esc(inv.tekst || '') + '</textarea>' + salarisVeld + weekVelden
           : f('st-functie', 'Welke functie?', inv.functie, 'Bijvoorbeeld servicemonteur warmtepompen') + f('st-werk', 'Wat gaat hij doen?', inv.werk, 'Bijvoorbeeld onderhoud en storingen bij particulieren') +
-            f('st-plaats', 'Vanaf waar werkt hij?', inv.plaats, 'Bijvoorbeeld Nieuwegein, klanten in regio Utrecht') + f('st-salaris', 'Wat verdient hij en wat krijgt hij erbij?', inv.salaris, 'Bijvoorbeeld €3.000 tot €3.600, bus mee naar huis') +
+            f('st-plaats', 'Vanaf waar werkt hij?', inv.plaats, 'Bijvoorbeeld Nieuwegein, klanten in regio Utrecht') + salarisVeld + weekVelden +
             f('st-waarom', 'Waarom blijft iemand bij jullie?', inv.waarom, 'Wat zeggen je beste mensen als een vriend het vraagt?')) +
         '<p style="margin-top:18px"><button class="btn btn--gold" data-action="stgo">Schrijf mijn vacature</button></p><p class="hint">We schrijven in monteurstaal en verzinnen niets. Wat ontbreekt, zie je als fixpunt.</p></div>';
       return h;
@@ -499,9 +507,11 @@
     var q = new URLSearchParams({ functie: u.titel || inv.functie || '', plaats: u.plaats || inv.plaats || '', salaris: inv.salaris || '', waarom: inv.waarom || '', bron: 'portaal-studio' });
     h += '<div class="studio-grid section"><div class="card vprev"><p class="card__label">Zo ziet de monteur hem</p><h2 class="vprev__t">' + esc(u.titel) + '</h2><p class="vprev__k">' + esc(u.kop) + '</p>' +
       '<div class="vprev__tags">' + (u.tags || []).map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('') + '</div><p>' + esc(u.intro) + '</p>' +
-      '<p class="vprev__h">Wat je doet</p>' + li(u.taken) + '<p class="vprev__h">Wat je meebrengt</p>' + li(u.eisen) + '<p class="vprev__h">Wat je krijgt</p>' + li(u.aanbod) + '<p><b>' + esc(u.solliciteren) + '</b></p>' +
+      '<p class="vprev__h">Wat je doet</p>' + li(u.taken) + '<p class="vprev__h">Wat je meebrengt</p>' + li(u.eisen) + '<p class="vprev__h">Wat je krijgt</p>' + li(u.aanbod) +
+      (u.week && (u.week.goede_dag || u.week.zwaarste_kant) ? '<div class="vprev__week"><p class="vprev__h">Zo ziet je week eruit</p>' + (u.week.goede_dag ? '<p><b>Een goede dag.</b> ' + esc(u.week.goede_dag) + '</p>' : '') + (u.week.zwaarste_kant ? '<p><b>Eerlijk is eerlijk.</b> ' + esc(u.week.zwaarste_kant) + '</p>' : '') + '</div>' : '') +
+      '<p><b>' + esc(u.solliciteren) + '</b></p>' +
       '<div class="row" style="margin-top:16px"><button class="btn btn--ghost btn--sm" data-action="stcopy">Kopieer tekst</button><button class="btn btn--ghost btn--sm" data-action="stnew">Nieuwe vacature</button></div></div>' +
-      '<div class="studio-side"><div class="card card--dark"><p class="card__label">Aantrekkelijkheid</p><p class="big">' + u.score_na + ' <small>was ' + u.score_voor + '</small></p><p class="muted" style="margin-top:10px">Hoeveel van wat monteurs zoeken in je vacature staat: salaris, het werk, regio, tijden, bus, team, drempel, groei en taal.</p></div>' +
+      '<div class="studio-side"><div class="card card--dark"><p class="card__label">Aantrekkelijkheid</p><p class="big">' + u.score_na + ' <small>was ' + u.score_voor + '</small></p><p class="muted" style="margin-top:10px">Hoeveel van wat monteurs zoeken in je vacature staat: salaris, het werk, een echte werkdag, de eerlijke keerzijde, regio, tijden, bus, team, drempel, groei en taal.</p></div>' +
       ((u.fixpunten || []).length ? '<div class="card"><p class="card__label">Eerst fixen</p>' + u.fixpunten.map(function (x) { return '<p class="fix"><b>' + esc(x.kop) + '</b> ' + esc(x.tekst) + '</p>'; }).join('') + '<p class="hint" style="margin-top:12px">Vul aan en schrijf opnieuw: je score gaat omhoog.</p><p><button class="btn btn--ghost btn--sm" data-action="stedit">Aanvullen</button></p></div>' : '') +
       '</div></div>';
     h += kanaalCard({ cta: '<p class="row" style="margin-top:14px"><a class="btn btn--gold" href="/plaats-je-vacature/?' + esc(q.toString()) + '">Plaats deze vacature</a><span class="hint">Je kiest je pakket. De test zetten we samen met jou klaar.</span></p>' });
@@ -509,7 +519,7 @@
   }
   function studioKeep() {
     var st = S.studio, v = function (id) { var el = document.getElementById(id); return el ? el.value : undefined; };
-    ['tekst', 'functie', 'werk', 'plaats', 'salaris', 'waarom'].forEach(function (k) { var x = v('st-' + k); if (x !== undefined) st.inv[k] = x; });
+    ['tekst', 'functie', 'werk', 'plaats', 'salaris', 'werkdag', 'keerzijde', 'waarom'].forEach(function (k) { var x = v('st-' + k); if (x !== undefined) st.inv[k] = x; });
     return st.inv;
   }
   var studioPoll = null;
@@ -1252,7 +1262,9 @@
     if (act === 'stgo') {
       var inv = studioKeep();
       if (S.studio.mode === 'plak' ? (inv.tekst || '').trim().length < 40 : !(inv.functie || '').trim()) { toast(S.studio.mode === 'plak' ? 'Plak eerst je vacaturetekst.' : 'Vul in elk geval de functie in.'); return; }
-      return studioStart(S.studio.mode === 'plak' ? { tekst: inv.tekst } : { functie: inv.functie, werk: inv.werk, plaats: inv.plaats, salaris: inv.salaris, waarom: inv.waarom });
+      if (!/\d/.test(inv.salaris || '')) { toast('Vul het salaris in, van en tot. Zonder salaris solliciteert bijna geen monteur.'); var se = document.getElementById('st-salaris'); if (se) se.focus(); return; }
+      var wk = { salaris: inv.salaris, werkdag: inv.werkdag, keerzijde: inv.keerzijde };
+      return studioStart(S.studio.mode === 'plak' ? Object.assign({ tekst: inv.tekst }, wk) : Object.assign({ functie: inv.functie, werk: inv.werk, plaats: inv.plaats, waarom: inv.waarom }, wk));
     }
     if (act === 'stedit') { S.studio.step = 'invoer'; return render(); }
     if (act === 'stnew') { S.studio = null; return render(); }

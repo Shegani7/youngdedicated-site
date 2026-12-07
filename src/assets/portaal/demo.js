@@ -190,10 +190,17 @@
       aanbod: ['€3.000 tot €3.600 per maand', 'Bus en gereedschap, ook voor thuis', 'Geen weekenddiensten', 'F-gassen halen kan via ons'],
       tags: ['€3.000 tot €3.600', 'Bus mee naar huis', 'Geen weekenden', 'Zonder cv solliciteren'],
       solliciteren: 'Solliciteren kan zonder cv. Laat je gegevens achter en we bellen je snel.',
-      check_origineel: { salaris: true, werk_concreet: true, regio_reistijd: false, werktijden: false, vervoer_gereedschap: true, team: false, lage_drempel: false, groei: false, monteurstaal: false },
-      check_nieuw: { salaris: true, werk_concreet: true, regio_reistijd: true, werktijden: false, vervoer_gereedschap: true, team: false, lage_drempel: true, groei: true, monteurstaal: true },
-      score_voor: 45, score_na: 80,
-      fixpunten: [{ kop: 'Noem je uren', tekst: 'Een monteur wil weten of het 32 of 40 uur is voordat hij reageert.' }, { kop: 'Laat je team zien', tekst: 'Een foto van je collega\'s in de bus zegt meer dan een zin over sfeer.' }]
+      week: {
+        goede_dag: (inv && inv.werkdag) ? 'Je lost een storing op die al dagen speelde, de klant is blij en om half 5 sta je thuis.' : '',
+        zwaarste_kant: (inv && inv.keerzijde) ? 'Soms lig je in een krappe kruipruimte, en één week per maand heb je storingsdienst.' : ''
+      },
+      check_origineel: { salaris: true, werk_concreet: true, werkdag: false, keerzijde: false, regio_reistijd: false, werktijden: false, vervoer_gereedschap: true, team: false, lage_drempel: false, groei: false, monteurstaal: false },
+      check_nieuw: { salaris: true, werk_concreet: true, werkdag: !!(inv && inv.werkdag), keerzijde: !!(inv && inv.keerzijde), regio_reistijd: true, werktijden: false, vervoer_gereedschap: true, team: false, lage_drempel: true, groei: true, monteurstaal: true },
+      score_voor: 40, score_na: 60 + (inv && inv.werkdag ? 10 : 0) + (inv && inv.keerzijde ? 10 : 0),
+      fixpunten: [].concat(
+        inv && inv.werkdag ? [] : [{ kop: 'Vertel hoe een goede werkdag eruitziet', tekst: 'Monteurs kiezen op het werk zelf. Eén zin over een goede dag zegt meer dan een lijst eisen.' }],
+        inv && inv.keerzijde ? [] : [{ kop: 'Noem de zwaarste kant', tekst: 'Wie de keerzijde vooraf kent, solliciteert bewuster en blijft langer.' }],
+        [{ kop: 'Noem je uren', tekst: 'Een monteur wil weten of het 32 of 40 uur is voordat hij reageert.' }]).slice(0, 3)
     };
   }
 
