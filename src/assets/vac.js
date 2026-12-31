@@ -13,12 +13,15 @@
   if(hrs)chips.unshift(hrs);
   var loc=document.querySelector('.jumbotron--vacancy .company_location');
   if(loc)chips.push(loc.textContent.trim());
+  // Vervulde vacature (bewijs-top aanwezig): geen solliciteerknop bovenaan, wel open vacatures
+  var filled=!!document.querySelector('.bw-top');
   var host=h1&&h1.parentNode;
   if(host){
     var w=document.createElement('div');w.className='vac-hero-extra';
     w.innerHTML='<ul class="vac-chips">'+chips.map(function(c){return '<li>'+c+'</li>'}).join('')+'</ul>'+
+      (filled?'<a class="vac-apply" href="/vacatures/" data-cta="vac-hero-open-vacatures">Bekijk open vacatures</a>':
       '<a class="vac-apply" href="'+href+'" data-cta="vac-hero-solliciteer">Solliciteer direct</a>'+
-      '<p class="vac-apply-note">Duurt 1 minuut. Je hoort snel van ons.</p>';
+      '<p class="vac-apply-note">Duurt 1 minuut. Je hoort snel van ons.</p>');
     host.appendChild(w);
     if(loc)loc.style.display='none';
   }
@@ -38,7 +41,7 @@
     if('IntersectionObserver' in window){var io=new IntersectionObserver(function(e){e.forEach(function(en){if(en.isIntersecting){box.classList.add('is-in');io.disconnect()}})},{threshold:.3});io.observe(box)}else box.classList.add('is-in');
   });
   // Sticky solliciteerbalk
-  if(form){
+  if(form&&!filled){
     var s=document.createElement('div');s.className='vac-sticky';
     s.innerHTML='<div class="vac-sticky__txt"><b>'+(h1?h1.textContent.trim():'')+'</b><span>'+(co?co.textContent.trim():'')+'</span></div><a class="vac-apply vac-apply--sm" href="'+href+'" data-cta="vac-sticky-solliciteer">Solliciteer direct</a>';
     b.appendChild(s);
