@@ -1,0 +1,5 @@
+# Archief (wordt niet gebouwd)
+
+Pagina's die offline zijn maar terug kunnen. Eleventy bouwt alleen `src/`.
+
+- `vacatures/montagemonteur-finstral/`: offline gehaald 31 dec 2026 op verzoek van Finstral (Jarl van Dam): andere bedrijven gebruikten de pagina voor acquisitie. Alleen terugzetten na akkoord van Finstral. Terugzetten: map naar `src/vacatures/`, kaart terug in `src/vacatures/index.html`, regel uit `src/_redirects`.
