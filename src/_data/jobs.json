@@ -1,21 +1,5 @@
 {
   "_uitleg": "Open vacatures voor Google for Jobs (JobPosting) en de vacaturesite-feeds (/feeds/<site>.xml). Vacature vervuld of gestopt? Haal de regel weg, dan verdwijnt hij uit Google Jobs en uit alle feeds. feed: true = vacature draait op het eigen platform en gaat mee in de feeds (alleen eigen systeem, niet Recruitee-klanten). datePosted bijwerken bij een herstart. validThrough = einddatum looptijd. kanalen = optionele lijst site-slugs (bv. [\"jooble\",\"indeed\"]); zonder lijst gaat hij naar alle sites behalve opKeuze-sites (Indeed). Geen medium standaard: per vacature kiezen, testtranche eerst.",
-  "/vacatures/servicetechnicus-randstad/": {
-    "title": "Servicetechnicus",
-    "datePosted": "2026-11-17",
-    "employmentType": [
-      "FULL_TIME",
-      "PART_TIME"
-    ],
-    "org": "Xibeo",
-    "orgLogo": "/assets/logos/clients/xibeo.png",
-    "locality": "Amsterdam",
-    "region": "Noord-Holland",
-    "salaryMin": 3390,
-    "salaryMax": 4470,
-    "unit": "MONTH",
-    "description": "<p>Servicetechnicus in de Randstad (32 tot 40 uur) bij Xibeo, specialist in beheer en onderhoud van gebouwgebonden installaties. Korte lijnen, een hecht team en ruimte om te groeien.</p><p><strong>Wat krijg je?</strong></p><ul><li>Salaris tussen € 3.390 en € 4.470 bruto per maand (38 uur)</li><li>Pensioen via cao Klein Metaal</li><li>25 vakantiedagen, plus 6,5 adv-dagen</li><li>Auto, telefoon en laptop of tablet van de zaak</li></ul><p><strong>Wat neem je mee?</strong></p><ul><li>Mbo-niveau 4 installatie- of elektrotechniek</li><li>Minimaal 5 jaar ervaring in onderhoud klimaatbeheersing</li><li>Rijbewijs B</li><li>Af en toe beschikbaar voor storingsdienst</li></ul><p><strong>Wat doe je?</strong> 50% onderhoud, 30% reparaties en vervangingen, 15% storingen, 5% intern overleg.</p>"
-  },
   "/vacatures/montagemonteur-rhenen/": {
     "title": "Monteur haard en interieur",
     "datePosted": "2026-11-17",
