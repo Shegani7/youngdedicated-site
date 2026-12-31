@@ -9,7 +9,7 @@
       <h2 id="bw-kop" class="bw-kop">{{ bewijs.kop or ("Zo wierven we voor " + bewijs.klant) }}</h2>
       {% if bewijs.stats %}<ul class="bw-stats">{% for s in bewijs.stats | batch(3) | first %}<li><b>{{ s.n }}</b><span>{{ s.l }}</span></li>{% endfor %}</ul>{% endif %}
       {% if bewijs.zin %}<p class="bw-zin">{{ bewijs.zin }}</p>{% endif %}
-      {% if bewijs.quote %}<blockquote class="bw-quote"><p>&ldquo;{{ bewijs.quote }}&rdquo;</p><footer>{{ bewijs.quoteNaam }}{% if bewijs.caseUrl %} &middot; <a href="{{ bewijs.caseUrl }}" data-cta="bewijs-case-{{ bewijs.slug }}">Lees de case</a>{% endif %}</footer></blockquote>{% endif %}
+      {% if bewijs.quote %}<blockquote class="bw-quote">{% if bewijs.quoteKop %}<p class="bw-quote__kop">&ldquo;{{ bewijs.quoteKop }}&rdquo;</p><p class="bw-quote__tekst">{{ bewijs.quote }}</p>{% else %}<p>&ldquo;{{ bewijs.quote }}&rdquo;</p>{% endif %}<footer>{{ bewijs.quoteNaam }}{% if bewijs.caseUrl %} &middot; <a href="{{ bewijs.caseUrl }}" data-cta="bewijs-case-{{ bewijs.slug }}">Lees de case</a>{% endif %}</footer></blockquote>{% endif %}
       <div class="bw-cta">
         <p class="bw-vraag">Wat kost jouw lege stoel?</p>
         <a class="bw-btn" href="/scan/?utm_source=vacature&amp;utm_medium=bewijsblok&amp;utm_campaign={{ bewijs.slug }}" data-cta="bewijs-scan-{{ bewijs.slug }}">Doe de scan, één klik</a>
