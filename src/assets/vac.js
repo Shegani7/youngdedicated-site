@@ -170,7 +170,7 @@
   if(filled){
     qa('a').forEach(function(a){if(a.getAttribute('href')===href&&href!=='#'&&/Solliciteer|Ik wil meer weten|Ik heb interesse/i.test(a.textContent)){a.textContent='Laat je gegevens achter'}});
     if(fh)fh.textContent='Laat je gegevens achter';
-    qa('.vac-cta__sub').forEach(function(p){p.textContent='Deze vacature is vervuld. Laat je gegevens achter, dan hoor je het als er vergelijkbaar werk is.'});
+    qa('.vac-cta__sub').forEach(function(p){p.textContent='Deze vacature is vervuld. Laat je gegevens achter, dan kunnen we je benaderen als er vergelijkbaar werk is.'});
     var hc=q('.vac-head__cta');if(hc&&hc.getAttribute('href')!=='/vacatures/'){hc.setAttribute('href','/vacatures/');hc.textContent='Bekijk open vacatures';hc.setAttribute('data-cta','vac-header-open-vacatures')}
   }
 })();
