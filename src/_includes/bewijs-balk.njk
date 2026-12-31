@@ -2,7 +2,7 @@
 <div class="bw-sticky" id="bw-sticky" aria-hidden="true">
   <div class="container bw-sticky__in">
     <span class="bw-sticky__txt"><span class="bw-sticky__klant">{{ bewijs.klant }}:</span>{% for s in bewijs.stats | batch(2) | first %}<span class="bw-sticky__stat{% if not loop.first %} bw-sticky__stat--2{% endif %}"><b>{{ s.n }}</b> {{ s.kort or s.l }}</span>{% endfor %}</span>
-    <a class="bw-sticky__btn" href="/scan/?utm_source=vacature&amp;utm_medium=bewijsbalk&amp;utm_campaign={{ bewijs.slug }}" data-cta="bewijs-balk-scan-{{ bewijs.slug }}" tabindex="-1">Doe de scan</a>
+    <a class="bw-sticky__btn" href="/scan/?utm_source=vacature&amp;utm_medium=bewijsbalk&amp;utm_campaign={{ bewijs.slug }}" data-cta="bewijs-balk-scan-{{ bewijs.slug }}" tabindex="-1">Monteur nodig? Doe de scan</a>
   </div>
 </div>
 <script>
