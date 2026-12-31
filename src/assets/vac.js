@@ -51,7 +51,7 @@
   // Geen uitgaande links: alles blijft op deze pagina
   document.querySelectorAll('main a[href]').forEach(function(a){
     var h=a.getAttribute('href')||'';
-    if(/^(#|tel:|mailto:|whatsapp:|https:\/\/wa\.me)/.test(h)||a.closest('.content-row--form,.modal-wrapper')||a.classList.contains('vac-apply'))return;
+    if(/^(#|tel:|mailto:|whatsapp:|https:\/\/wa\.me)/.test(h)||a.closest('.content-row--form,.modal-wrapper,.bw-top,.bw-blok')||a.classList.contains('vac-apply'))return;
     if(a.classList.contains('button')){a.setAttribute('href',href);return}
     var sp=document.createElement('span');sp.className='vac-plain';sp.innerHTML=a.innerHTML;a.replaceWith(sp);
   });
