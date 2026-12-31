@@ -191,7 +191,7 @@ noindex: true
   f.addEventListener('input',calc); f.addEventListener('change',calc); calc();
   var first=true;
   f.querySelectorAll('input[name="open"]').forEach(function(i){i.addEventListener('change',function(){
-    if(first){first=false;try{window.dataLayer=window.dataLayer||[];dataLayer.push({event:'scan_klik',open:i.value})}catch(_){}}
+    if(first){first=false;try{window.dataLayer=window.dataLayer||[];dataLayer.push({event:'scan_klik',open:i.value})}catch(_){}try{var b={};try{b=JSON.parse(sessionStorage.getItem('yd_bron')||'{}')}catch(_){}fetch('https://spcnezlzxaqnjexuzeck.supabase.co/rest/v1/rpc/scan_klik',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json',apikey:'sb_publishable_1-tmttt2Tgvn59t8i6ZSJw_0tPoK8iF'},body:JSON.stringify({p_looptijd:i.value,p_bron:b.utm_source||b.source||''})})}catch(_){}}
     if(window.innerWidth<992){var a=document.querySelector('.sc-res');if(a)a.scrollIntoView({behavior:'smooth',block:'start'})}
   })});
   f.addEventListener('submit',function(e){
