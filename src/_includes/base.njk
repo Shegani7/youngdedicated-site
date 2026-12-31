@@ -57,7 +57,7 @@
 <main id="main" role="main">
 {% if bewijs %}{% include "bewijs-top.njk" %}{% include "bewijs-balk.njk" %}{% endif %}
 {{ content | safe }}
-{% if bewijs %}{% include "bewijs-blok.njk" %}{% endif %}
+{% if bewijs and bewijs.stats %}{% include "bewijs-blok.njk" %}{% endif %}
 </main>
 {% if brand %}<footer class="vac-foot"><div class="container"><span>&copy; {{ employer }} &middot; Vacature in samenwerking met YoungDedicated</span><a href="/privacyverklaring/" target="_blank" rel="noopener">Privacy</a></div></footer>{% else %}<footer class="ydf">
   <div class="container">

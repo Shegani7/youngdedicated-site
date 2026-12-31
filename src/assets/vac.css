@@ -366,3 +366,5 @@ body.vac2 .bw-sticky__btn,.bw-sticky__btn{background:#d1b75c;color:#111!importan
 .bw-sticky__btn:after{content:" \2192"}
 .bw-sticky__btn:hover{text-decoration:none;opacity:.9}
 @media (max-width:767px){.bw-sticky{top:62px}.bw-sticky__in{height:44px;gap:10px}.bw-sticky__txt{font-size:13px}.bw-sticky__stat--2{display:none}.bw-sticky__klant{margin-right:6px}.bw-sticky__btn{font-size:13px;padding:5px 10px;line-height:1.3}}
+.bw-sticky__los{color:#fff}
+@media (max-width:767px){.bw-sticky__los{display:none}}
