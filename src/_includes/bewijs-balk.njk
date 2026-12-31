@@ -1,0 +1,14 @@
+{#- Smalle balk die meescrolt: verschijnt als de monteursbalk uit beeld is, verdwijnt zodra het bewijsblok onderaan in beeld komt. -#}
+<div class="bw-sticky" id="bw-sticky" aria-hidden="true">
+  <div class="container bw-sticky__in">
+    <span class="bw-sticky__txt"><span class="bw-sticky__klant">{{ bewijs.klant }}:</span>{% for s in bewijs.stats | batch(2) | first %}<span class="bw-sticky__stat{% if not loop.first %} bw-sticky__stat--2{% endif %}"><b>{{ s.n }}</b> {{ s.kort or s.l }}</span>{% endfor %}</span>
+    <a class="bw-sticky__btn" href="/scan/?utm_source=vacature&amp;utm_medium=bewijsbalk&amp;utm_campaign={{ bewijs.slug }}" data-cta="bewijs-balk-scan-{{ bewijs.slug }}" tabindex="-1">Doe de scan</a>
+  </div>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded',function(){var bar=document.getElementById('bw-sticky');if(!bar||!('IntersectionObserver' in window))return;
+var top=document.querySelector('.bw-top'),blok=document.querySelector('.bw-blok'),topIn=true,blokIn=false;if(!top||!blok)return;
+function upd(){var show=!topIn&&!blokIn;bar.classList.toggle('is-on',show);bar.setAttribute('aria-hidden',show?'false':'true');var a=bar.querySelector('a');if(a)a.tabIndex=show?0:-1}
+new IntersectionObserver(function(e){topIn=e[0].isIntersecting;upd()}).observe(top);
+new IntersectionObserver(function(e){blokIn=e[0].isIntersecting;upd()},{threshold:0.01}).observe(blok);});
+</script>

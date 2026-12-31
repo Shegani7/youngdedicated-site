@@ -354,3 +354,15 @@ body.vac2 .bw-quote p,.bw-quote p{font-size:19px;line-height:1.4!important;text-
 body.vac2 .bw-quote a,.bw-quote a{color:#111!important;font-weight:800;text-decoration:underline}
 body.vac2 .bw-quote .bw-quote__kop,.bw-quote .bw-quote__kop{font-size:22px;font-weight:900}
 body.vac2 .bw-quote .bw-quote__tekst,.bw-quote .bw-quote__tekst{font-size:16px;font-weight:400;color:#333!important}
+/* Meescrollende bewijsbalk */
+.bw-sticky{position:fixed;left:0;right:0;top:76px;z-index:69;background:#111;color:#fff;transform:translateY(-120%);opacity:0;transition:transform .25s ease,opacity .25s ease;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.bw-sticky.is-on{transform:none;opacity:1;pointer-events:auto}
+.bw-sticky__in{display:flex;align-items:center;justify-content:space-between;gap:14px;height:48px}
+.bw-sticky__txt{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff}
+.bw-sticky__klant{color:#d1b75c;font-weight:800;margin-right:10px}
+.bw-sticky__stat b{font-weight:900;color:#fff}
+.bw-sticky__stat--2:before{content:"\00b7";margin:0 10px;color:#d1b75c}
+body.vac2 .bw-sticky__btn,.bw-sticky__btn{background:#d1b75c;color:#111!important;font-weight:900;font-size:14px;padding:8px 14px;text-decoration:none;white-space:nowrap}
+.bw-sticky__btn:after{content:" \2192"}
+.bw-sticky__btn:hover{text-decoration:none;opacity:.9}
+@media (max-width:767px){.bw-sticky{top:62px}.bw-sticky__in{height:44px;gap:10px}.bw-sticky__txt{font-size:13px}.bw-sticky__stat--2{display:none}.bw-sticky__klant{margin-right:6px}.bw-sticky__btn{font-size:13px;padding:5px 10px;line-height:1.3}}

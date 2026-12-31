@@ -55,7 +55,7 @@
   </div>
 </header>{% endif %}
 <main id="main" role="main">
-{% if bewijs %}{% include "bewijs-top.njk" %}{% endif %}
+{% if bewijs %}{% include "bewijs-top.njk" %}{% include "bewijs-balk.njk" %}{% endif %}
 {{ content | safe }}
 {% if bewijs %}{% include "bewijs-blok.njk" %}{% endif %}
 </main>
